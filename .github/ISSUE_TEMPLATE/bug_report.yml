@@ -1,0 +1,49 @@
+name: Laporan bug
+description: Laporkan perilaku yang salah atau crash
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Jangan menyertakan data pelanggan, kunci API, atau isi database asli.
+        Samarkan nama, nomor telepon, dan nominal bila perlu.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Apa yang terjadi
+      description: Jelaskan perilaku yang kamu lihat dan yang kamu harapkan.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      placeholder: |
+        1. Buka …
+        2. Pilih …
+        3. Terjadi …
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web / PWA
+        - Desktop (Tauri)
+        - Android (Capacitor)
+        - iOS (Capacitor)
+        - API / server
+        - Lainnya
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versi
+      description: Commit, tag, atau versi aplikasi.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log atau tangkapan layar
+      description: Tempel log yang relevan. Hapus data sensitif lebih dulu.

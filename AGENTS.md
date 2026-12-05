@@ -4,7 +4,7 @@ Panduan untuk agent dan kontributor. Baca ini sebelum mengubah kode.
 
 ## Status
 
-F0 (fondasi) selesai sebagian: monorepo, app shell POS, domain uang/pajak, skema SQLite, API health, CI, Compose dev. Belum ada sync, backend penuh, atau printer.
+F0 (fondasi) selesai: monorepo, app shell POS, domain uang/pajak, skema SQLite + migrasi, API health, CI, Compose dev, ADR, dan dokumen komunitas. Belum ada sync, backend penuh, printer, atau seed data.
 
 ## Perintah
 

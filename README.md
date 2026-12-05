@@ -60,6 +60,8 @@ infra/         Docker Compose untuk pengembangan
 - [features.md](./docs/features.md)
 - [functionalities.md](./docs/functionalities.md)
 - [implementation-plan.md](./docs/implementation-plan.md)
+- [ADR](./docs/adr/README.md)
+- [Kontribusi](./CONTRIBUTING.md) · [Kode etik](./CODE_OF_CONDUCT.md)
 
 ## Keputusan
 

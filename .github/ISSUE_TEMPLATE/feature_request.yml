@@ -1,0 +1,36 @@
+name: Usulan fitur
+description: Usulkan kemampuan baru atau perubahan perilaku
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah yang ingin diselesaikan
+      description: Ceritakan situasi nyata di toko, bukan hanya solusi yang diinginkan.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Usulan
+      description: Bagaimana fitur ini seharusnya bekerja?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatif yang dipertimbangkan
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Cakupan
+      options:
+        - POS / transaksi
+        - Katalog & stok
+        - Laporan
+        - Pembayaran
+        - Printer / perangkat
+        - Sinkronisasi / server
+        - Lainnya
+    validations:
+      required: true
