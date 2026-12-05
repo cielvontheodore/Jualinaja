@@ -1,0 +1,77 @@
+# Jualinaja
+
+Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
+
+> Status: **F0 — fondasi**. Belum siap dipakai di toko. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+
+## Kenapa
+
+- Kasir tetap jalan saat internet mati: jual, bayar tunai, cetak struk, refund, dan laporan.
+- Satu codebase untuk web/PWA, desktop (Tauri), dan Android/iOS (Capacitor).
+- Bisa self-host di VPS murah atau mini PC toko. Tanpa langganan, tanpa layanan wajib.
+- Dibuat untuk retail kelontong/minimarket: barcode, stok, opname, laporan.
+
+## Stack
+
+React 19 + Vite + TanStack Router · Tailwind CSS 4 · SQLite (OPFS/native) + Drizzle · Fastify 5 + PostgreSQL 17 · custom offline sync.
+
+Detail: [techstack.md](./docs/techstack.md) · [architecture.md](./docs/architecture.md).
+
+## Mulai
+
+Prasyarat: Node 24+, pnpm 10+, Docker (untuk Postgres/MinIO/Mailpit).
+
+```bash
+pnpm install
+pnpm infra:up
+pnpm dev
+```
+
+- App: http://localhost:5173
+- API: http://localhost:3000/health/live
+- Mailpit: http://localhost:8025
+
+Perintah lain:
+
+```bash
+pnpm test        # unit test
+pnpm typecheck   # TypeScript
+pnpm lint        # Biome
+pnpm build       # build web
+pnpm infra:down  # matikan infrastruktur
+```
+
+## Struktur
+
+```
+apps/app       React SPA (POS, katalog, laporan)
+apps/api       Fastify API
+packages/core  domain murni: uang, pajak, keranjang, order
+packages/db    skema SQLite + migrasi + repository
+packages/shared tipe & skema Zod lintas client/server
+docs/          arsitektur, fitur, fungsionalitas, rencana
+infra/         Docker Compose untuk pengembangan
+```
+
+## Dokumen
+
+- [techstack.md](./docs/techstack.md)
+- [architecture.md](./docs/architecture.md)
+- [features.md](./docs/features.md)
+- [functionalities.md](./docs/functionalities.md)
+- [implementation-plan.md](./docs/implementation-plan.md)
+
+## Keputusan
+
+| Topik         | Keputusan                                   |
+| ------------- | ------------------------------------------- |
+| Lisensi       | AGPL-3.0-or-later                           |
+| Nama          | Jualinaja (`jualinaja.app`, `@jualinaja/*`) |
+| Pajak default | 0%, dapat diubah; preset PPN 11% & PB1 10%  |
+| Pilot         | Retail kelontong/minimarket                 |
+| QRIS          | Statis manual di MVP; dinamis v1.1          |
+| Offline       | SQLite lokal, sync command-based            |
+
+## Lisensi
+
+AGPL-3.0-or-later. Lihat [LICENSE](./LICENSE).
