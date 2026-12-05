@@ -96,10 +96,10 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 - `packages/core`: `money`, `pricing`, `discount allocation`, `tax` (inklusif/eksklusif), `rounding`, `cart`, state machine order/payment/shift.
 - `packages/db`: skema lengkap SQLite, migrasi, repository per agregat, event bus perubahan.
-- Driver: web (sqlite-wasm + OPFS di Worker, Web Locks) dan Node (better-sqlite3/libsql untuk test).
+- Driver: web (sqlite-wasm + OPFS di Worker, Web Locks) dan Node (`node:sqlite` untuk test/tooling).
 - `packages/sync`: model outbox, kontrak command, status, backoff (belum jaringan).
 - Test: property test `fast-check` untuk total & alokasi; golden test 50 skenario dari [functionalities.md §2](./functionalities.md#2-aturan-uang--perhitungan).
-- Seed: 1 bisnis, 1 outlet, 3 kategori, 20 produk (termasuk varian & modifier), 1 kasir.
+- Seed: 1 bisnis, 1 outlet, 3 kategori, 20 produk (termasuk varian), 1 kasir. Modifier mengikuti keputusan pilot retail dan digeser ke v1.1.
 
 **Exit criteria**: 100% skenario perhitungan lulus; repository teruji dengan SQLite in-memory; tidak ada akses Drizzle dari `core`.
 

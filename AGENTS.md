@@ -4,7 +4,7 @@ Panduan untuk agent dan kontributor. Baca ini sebelum mengubah kode.
 
 ## Status
 
-F0 (fondasi) selesai: monorepo, app shell POS, domain uang/pajak, skema SQLite + migrasi, API health, CI, Compose dev, ADR, dan dokumen komunitas. Belum ada sync, backend penuh, printer, atau seed data.
+F1 (domain core + database lokal) selesai: `packages/core` mencakup uang, pajak, keranjang, state machine order, split tender, shift, UUIDv7, dan nomor order. `packages/db` punya skema SQLite, migrasi, driver Node (`node:sqlite`) dan web (sqlite-wasm + OPFS + Web Locks), repository katalog/order, event bus, dan seed 20 produk. `packages/sync` punya kontrak command dan outbox dengan backoff. POS membaca katalog dari SQLite lokal. Belum ada pembayaran/struk/shift UI, sync jaringan, backend penuh, atau printer.
 
 ## Perintah
 

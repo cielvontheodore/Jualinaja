@@ -1,0 +1,249 @@
+import { normalizeTenders, summarizeTenders, uuidv7 } from '@jualinaja/core'
+import { and, desc, eq, sql } from 'drizzle-orm'
+import type { Database } from '../database.ts'
+import type { PaymentMethod, PaymentStatus } from '../schema.ts'
+import { orderItems, orders, outbox, payments, stockLevels, stockMovements } from '../schema.ts'
+
+export interface SaleItemInput {
+  readonly id?: string
+  readonly productId: string
+  readonly variantId?: string | null
+  readonly nameSnapshot: string
+  readonly skuSnapshot?: string | null
+  readonly qty: number
+  readonly unitPrice: number
+  readonly unitCost?: number
+  readonly discountAmount?: number
+  readonly taxRateBps?: number
+  readonly taxAmount?: number
+  readonly taxInclusive?: boolean
+  readonly lineSubtotal: number
+  readonly lineTotal: number
+  readonly note?: string | null
+}
+
+export interface SalePaymentInput {
+  readonly id?: string
+  readonly method: PaymentMethod
+  readonly amount: number
+  readonly tendered?: number
+  readonly provider?: string
+  readonly providerRef?: string | null
+  readonly status?: PaymentStatus
+  readonly verificationStatus?: 'unverified' | 'verified' | 'rejected'
+  readonly metadata?: Record<string, unknown> | null
+}
+
+export interface CreateSaleInput {
+  readonly id: string
+  readonly businessId: string
+  readonly outletId: string
+  readonly deviceId: string
+  readonly shiftId?: string | null
+  readonly cashierId: string
+  readonly number: string
+  readonly clientCreatedAt: number
+  readonly note?: string | null
+  readonly subtotal: number
+  readonly itemDiscountTotal: number
+  readonly orderDiscountTotal: number
+  readonly taxTotal: number
+  readonly serviceCharge: number
+  readonly rounding: number
+  readonly total: number
+  readonly items: readonly SaleItemInput[]
+  readonly payments: readonly SalePaymentInput[]
+}
+
+export interface CreateSaleResult {
+  readonly orderId: string
+  readonly changeDue: number
+}
+
+/**
+ * Tulis penjualan lengkap dalam satu transaksi: order, item, payment,
+ * pergerakan stok, saldo stok, dan outbox. Semua append-only.
+ */
+export async function createSale(
+  database: Database,
+  input: CreateSaleInput,
+): Promise<CreateSaleResult> {
+  if (input.items.length === 0) throw new Error('Sale must have at least one item')
+  if (input.items.length > 200) throw new Error('Sale cannot have more than 200 items')
+
+  const tenders = input.payments.map((payment) => ({
+    method: payment.method,
+    amount: payment.amount,
+    tendered: payment.tendered,
+  }))
+  const summary = summarizeTenders(input.total, tenders)
+  if (!summary.valid) throw new Error(`Payments are not valid: ${summary.error}`)
+
+  const normalized = normalizeTenders(input.total, tenders)
+  const now = input.clientCreatedAt
+
+  await database.transaction(async (tx) => {
+    await tx.orm.insert(orders).values({
+      id: input.id,
+      businessId: input.businessId,
+      outletId: input.outletId,
+      deviceId: input.deviceId,
+      shiftId: input.shiftId ?? null,
+      cashierId: input.cashierId,
+      customerId: null,
+      number: input.number,
+      status: 'completed',
+      subtotal: input.subtotal,
+      itemDiscountTotal: input.itemDiscountTotal,
+      orderDiscountTotal: input.orderDiscountTotal,
+      taxTotal: input.taxTotal,
+      serviceCharge: input.serviceCharge,
+      rounding: input.rounding,
+      total: input.total,
+      paidTotal: input.total,
+      changeDue: summary.change,
+      note: input.note ?? null,
+      clientCreatedAt: input.clientCreatedAt,
+      serverCreatedAt: null,
+      version: 1,
+    })
+
+    await tx.orm.insert(orderItems).values(
+      input.items.map((item) => ({
+        id: item.id ?? uuidv7(now),
+        orderId: input.id,
+        productId: item.productId,
+        variantId: item.variantId ?? null,
+        nameSnapshot: item.nameSnapshot,
+        skuSnapshot: item.skuSnapshot ?? null,
+        qty: item.qty,
+        unitPrice: item.unitPrice,
+        unitCost: item.unitCost ?? 0,
+        discountAmount: item.discountAmount ?? 0,
+        taxRateBps: item.taxRateBps ?? 0,
+        taxAmount: item.taxAmount ?? 0,
+        taxInclusive: item.taxInclusive ?? true,
+        lineSubtotal: item.lineSubtotal,
+        lineTotal: item.lineTotal,
+        note: item.note ?? null,
+      })),
+    )
+
+    await tx.orm.insert(payments).values(
+      input.payments.map((payment, index) => {
+        const amount = normalized[index]?.amount ?? payment.amount
+        const tendered = payment.tendered ?? amount
+        const change = payment.method === 'cash' ? Math.max(0, tendered - amount) : 0
+        return {
+          id: payment.id ?? uuidv7(now),
+          businessId: input.businessId,
+          outletId: input.outletId,
+          orderId: input.id,
+          method: payment.method,
+          provider: payment.provider ?? 'manual',
+          providerRef: payment.providerRef ?? null,
+          amount,
+          tendered,
+          change,
+          status: payment.status ?? 'paid',
+          verificationStatus: payment.verificationStatus ?? 'unverified',
+          paidAt: now,
+          expiresAt: null,
+          metadata: payment.metadata ?? null,
+          idempotencyKey: null,
+          createdAt: now,
+        }
+      }),
+    )
+
+    for (const item of input.items) {
+      const variantKey = item.variantId ?? ''
+      await tx.orm
+        .insert(stockLevels)
+        .values({
+          id: uuidv7(now),
+          outletId: input.outletId,
+          productId: item.productId,
+          variantId: item.variantId ?? null,
+          variantKey,
+          qty: -item.qty,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [stockLevels.outletId, stockLevels.productId, stockLevels.variantKey],
+          set: {
+            qty: sql`${stockLevels.qty} - ${item.qty}`,
+            updatedAt: now,
+          },
+        })
+
+      await tx.orm.insert(stockMovements).values({
+        id: uuidv7(now),
+        businessId: input.businessId,
+        outletId: input.outletId,
+        productId: item.productId,
+        variantId: item.variantId ?? null,
+        qtyDelta: -item.qty,
+        type: 'sale',
+        referenceType: 'order',
+        referenceId: input.id,
+        unitCost: item.unitCost ?? 0,
+        note: null,
+        createdBy: input.cashierId,
+        createdAt: now,
+      })
+    }
+
+    await tx.orm.insert(outbox).values({
+      id: uuidv7(now),
+      mutationId: input.id,
+      type: 'sale.create',
+      payload: {
+        orderId: input.id,
+        number: input.number,
+        total: input.total,
+        items: input.items,
+        payments: input.payments,
+      },
+      status: 'pending',
+      attempts: 0,
+      lastError: null,
+      nextRetryAt: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+  })
+
+  database.events.emit('orders.changed')
+  database.events.emit('outbox.changed')
+
+  return { orderId: input.id, changeDue: summary.change }
+}
+
+export interface RecentOrder {
+  readonly id: string
+  readonly number: string
+  readonly status: string
+  readonly total: number
+  readonly paidTotal: number
+  readonly clientCreatedAt: number
+}
+
+export async function listRecentOrders(
+  database: Database,
+  input: { readonly businessId: string; readonly outletId: string; readonly limit?: number },
+): Promise<RecentOrder[]> {
+  return database.orm
+    .select({
+      id: orders.id,
+      number: orders.number,
+      status: orders.status,
+      total: orders.total,
+      paidTotal: orders.paidTotal,
+      clientCreatedAt: orders.clientCreatedAt,
+    })
+    .from(orders)
+    .where(and(eq(orders.businessId, input.businessId), eq(orders.outletId, input.outletId)))
+    .orderBy(desc(orders.clientCreatedAt))
+    .limit(input.limit ?? 20)
+}

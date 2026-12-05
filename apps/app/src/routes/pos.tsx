@@ -1,223 +1,109 @@
-import { priceOrder } from '@jualinaja/core'
+import {
+  addLine,
+  type CartState,
+  cartItemCount,
+  clearCart,
+  emptyCart,
+  priceCart,
+  removeLine,
+  setLineQty,
+} from '@jualinaja/core'
+import {
+  type CatalogCategory,
+  type CatalogProduct,
+  DEMO_BUSINESS_ID,
+  DEMO_OUTLET_ID,
+  listCategories,
+  listProducts,
+} from '@jualinaja/db'
+import { useQuery } from '@tanstack/react-query'
 import { Minus, Plus, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { getDatabase } from '../db'
 import { cn } from '../lib/cn'
 import { formatQty, formatRupiah } from '../lib/format'
 
-interface DemoProduct {
-  readonly id: string
-  readonly name: string
-  readonly sku: string
-  readonly price: number
-  readonly stock: number
-  readonly category: string
-  readonly unit: string
-}
-
-/**
- * Data contoh untuk kerangka F0. Katalog sungguhan akan dibaca dari SQLite
- * lewat repository di packages/db pada Fase 1–2.
- */
-const DEMO_PRODUCTS: readonly DemoProduct[] = [
-  {
-    id: 'p1',
-    name: 'Beras Premium 5 kg',
-    sku: 'BRS-5',
-    price: 68_000,
-    stock: 24,
-    category: 'Sembako',
-    unit: 'karung',
-  },
-  {
-    id: 'p2',
-    name: 'Minyak Goreng 2 L',
-    sku: 'MYK-2',
-    price: 35_500,
-    stock: 18,
-    category: 'Sembako',
-    unit: 'pouch',
-  },
-  {
-    id: 'p3',
-    name: 'Gula Pasir 1 kg',
-    sku: 'GLA-1',
-    price: 17_000,
-    stock: 32,
-    category: 'Sembako',
-    unit: 'kg',
-  },
-  {
-    id: 'p4',
-    name: 'Telur Ayam 1 kg',
-    sku: 'TLR-1',
-    price: 29_000,
-    stock: 15,
-    category: 'Sembako',
-    unit: 'kg',
-  },
-  {
-    id: 'p5',
-    name: 'Indomie Goreng',
-    sku: 'IDM-G',
-    price: 3_200,
-    stock: 120,
-    category: 'Makanan',
-    unit: 'pcs',
-  },
-  {
-    id: 'p6',
-    name: 'Aqua 600 ml',
-    sku: 'AQA-600',
-    price: 4_000,
-    stock: 96,
-    category: 'Minuman',
-    unit: 'botol',
-  },
-  {
-    id: 'p7',
-    name: 'Teh Pucuk 350 ml',
-    sku: 'TPC-350',
-    price: 5_000,
-    stock: 72,
-    category: 'Minuman',
-    unit: 'botol',
-  },
-  {
-    id: 'p8',
-    name: 'Kopi Kapal Api',
-    sku: 'KPA-S',
-    price: 2_500,
-    stock: 150,
-    category: 'Minuman',
-    unit: 'sachet',
-  },
-  {
-    id: 'p9',
-    name: 'Sabun Lifebuoy 75 g',
-    sku: 'LFB-75',
-    price: 4_800,
-    stock: 40,
-    category: 'Rumah Tangga',
-    unit: 'pcs',
-  },
-  {
-    id: 'p10',
-    name: 'Sampo Sunsilk 170 ml',
-    sku: 'SNK-170',
-    price: 22_000,
-    stock: 12,
-    category: 'Rumah Tangga',
-    unit: 'botol',
-  },
-  {
-    id: 'p11',
-    name: 'Rinso Cair 800 ml',
-    sku: 'RNS-800',
-    price: 21_500,
-    stock: 9,
-    category: 'Rumah Tangga',
-    unit: 'pouch',
-  },
-  {
-    id: 'p12',
-    name: 'Roti Tawar Sari Roti',
-    sku: 'SRT-1',
-    price: 16_500,
-    stock: 0,
-    category: 'Makanan',
-    unit: 'bungkus',
-  },
-  {
-    id: 'p13',
-    name: 'Susu UHT Ultra 250 ml',
-    sku: 'ULT-250',
-    price: 6_500,
-    stock: 48,
-    category: 'Minuman',
-    unit: 'kotak',
-  },
-  {
-    id: 'p14',
-    name: 'Tisu Paseo 250 lembar',
-    sku: 'PSO-250',
-    price: 18_500,
-    stock: 20,
-    category: 'Rumah Tangga',
-    unit: 'pak',
-  },
-  {
-    id: 'p15',
-    name: 'Baterai ABC AA isi 2',
-    sku: 'ABC-AA2',
-    price: 9_000,
-    stock: 30,
-    category: 'Rumah Tangga',
-    unit: 'pak',
-  },
-  {
-    id: 'p16',
-    name: 'Kecap Bango 135 ml',
-    sku: 'BGO-135',
-    price: 8_500,
-    stock: 26,
-    category: 'Sembako',
-    unit: 'botol',
-  },
-]
-
-const CATEGORIES = ['Semua', 'Sembako', 'Makanan', 'Minuman', 'Rumah Tangga'] as const
+const ALL_CATEGORIES = 'all'
 
 export function PosPage() {
-  const [cart, setCart] = useState<Record<string, number>>({})
+  const [cart, setCart] = useState<CartState>(emptyCart)
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<string>('Semua')
+  const [categoryId, setCategoryId] = useState<string>(ALL_CATEGORIES)
   const [notice, setNotice] = useState<string | null>(null)
+
+  const catalog = useQuery({
+    queryKey: ['catalog'],
+    queryFn: async () => {
+      const database = await getDatabase()
+      const [products, categories] = await Promise.all([
+        listProducts(database.orm, {
+          businessId: DEMO_BUSINESS_ID,
+          outletId: DEMO_OUTLET_ID,
+        }),
+        listCategories(database.orm, DEMO_BUSINESS_ID),
+      ])
+      return { products, categories }
+    },
+  })
+
+  const products = catalog.data?.products ?? []
+  const categories = catalog.data?.categories ?? []
 
   const visibleProducts = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    return DEMO_PRODUCTS.filter((product) => {
-      const matchesCategory = category === 'Semua' || product.category === category
+    return products.filter((product) => {
+      const matchesCategory = categoryId === ALL_CATEGORIES || product.categoryId === categoryId
       const matchesQuery =
         needle.length === 0 ||
         product.name.toLowerCase().includes(needle) ||
-        product.sku.toLowerCase().includes(needle)
+        (product.sku?.toLowerCase().includes(needle) ?? false) ||
+        (product.barcode?.includes(needle) ?? false)
       return matchesCategory && matchesQuery
     })
-  }, [query, category])
+  }, [products, query, categoryId])
 
-  const pricing = useMemo(() => {
-    const lines = Object.entries(cart).flatMap(([id, qty]) => {
-      const product = DEMO_PRODUCTS.find((item) => item.id === id)
-      if (!product) return []
-      return [{ id: product.id, unitPrice: product.price, qty }]
-    })
-    return priceOrder({ lines })
-  }, [cart])
+  const pricing = useMemo(() => priceCart(cart), [cart])
+  const itemCount = cartItemCount(cart)
 
-  const itemCount = useMemo(() => Object.values(cart).reduce((sum, qty) => sum + qty, 0), [cart])
-
-  function addToCart(id: string) {
+  function addToCart(product: CatalogProduct) {
     setNotice(null)
-    setCart((previous) => ({ ...previous, [id]: (previous[id] ?? 0) + 1 }))
+    setCart((previous) =>
+      addLine(previous, {
+        key: product.id,
+        productId: product.id,
+        name: product.name,
+        sku: product.sku ?? undefined,
+        unit: product.unit,
+        unitPrice: product.price,
+        qty: 1,
+      }),
+    )
   }
 
-  function changeQty(id: string, delta: number) {
+  function changeQty(key: string, delta: number) {
     setNotice(null)
     setCart((previous) => {
-      const next = (previous[id] ?? 0) + delta
-      if (next <= 0) {
-        const rest = { ...previous }
-        delete rest[id]
-        return rest
-      }
-      return { ...previous, [id]: next }
+      const line = previous.lines.find((item) => item.key === key)
+      if (!line) return previous
+      return setLineQty(previous, key, line.qty + delta)
     })
   }
 
-  function clearCart() {
-    setCart({})
+  function removeCartLine(key: string) {
+    setNotice(null)
+    setCart((previous) => removeLine(previous, key))
+  }
+
+  function clearCurrentCart() {
+    setCart(clearCart(cart))
     setNotice(null)
   }
+
+  function cartQty(productId: string): number {
+    return cart.lines.find((line) => line.key === productId)?.qty ?? 0
+  }
+
+  const categoryOptions: CatalogCategory[] = categories
 
   return (
     <div className="grid min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -240,66 +126,119 @@ export function PosPage() {
           </label>
         </div>
 
+        <p className="mt-2 text-xs text-faint">
+          {catalog.data
+            ? `${products.length} produk dari database lokal`
+            : catalog.isError
+              ? 'Database lokal gagal dimuat'
+              : 'Memuat katalog dari database lokal…'}
+        </p>
+
         <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
-          {CATEGORIES.map((item) => (
+          <button
+            type="button"
+            onClick={() => setCategoryId(ALL_CATEGORIES)}
+            aria-pressed={categoryId === ALL_CATEGORIES}
+            className={cn(
+              'shrink-0 rounded-full border px-4 py-2 text-sm transition-colors',
+              categoryId === ALL_CATEGORIES
+                ? 'border-accent bg-accent text-surface'
+                : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
+            )}
+          >
+            Semua
+          </button>
+          {categoryOptions.map((category) => (
             <button
-              key={item}
+              key={category.id}
               type="button"
-              onClick={() => setCategory(item)}
-              aria-pressed={category === item}
+              onClick={() => setCategoryId(category.id)}
+              aria-pressed={categoryId === category.id}
               className={cn(
                 'shrink-0 rounded-full border px-4 py-2 text-sm transition-colors',
-                category === item
+                categoryId === category.id
                   ? 'border-accent bg-accent text-surface'
                   : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
               )}
             >
-              {item}
+              {category.name}
             </button>
           ))}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          {visibleProducts.map((product) => {
-            const inCart = cart[product.id] ?? 0
-            const soldOut = product.stock === 0
-            return (
-              <button
-                key={product.id}
-                type="button"
-                disabled={soldOut}
-                onClick={() => addToCart(product.id)}
-                className={cn(
-                  'group flex min-h-[104px] flex-col justify-between rounded-card border border-line bg-surface p-3 text-left transition-colors',
-                  soldOut
-                    ? 'cursor-not-allowed opacity-55'
-                    : 'hover:border-accent hover:bg-accent-soft/40',
-                )}
-              >
-                <span className="text-sm font-medium leading-snug">{product.name}</span>
-                <span className="mt-3 flex items-end justify-between gap-2">
-                  <span className="text-sm font-semibold tabular">
-                    {formatRupiah(product.price)}
-                  </span>
-                  <span className="text-[11px] text-muted">
-                    {soldOut ? 'Habis' : `Stok ${formatQty(product.stock)}`}
-                  </span>
-                </span>
-                {inCart > 0 && (
-                  <span className="mt-1 text-[11px] font-medium text-accent-strong tabular">
-                    {inCart} di pesanan
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-
-        {visibleProducts.length === 0 && (
-          <div className="mt-10 rounded-card border border-dashed border-line-strong px-4 py-10 text-center">
-            <p className="text-sm font-medium">Produk tidak ditemukan</p>
-            <p className="mt-1 text-sm text-muted">Coba kata kunci lain atau ganti kategori.</p>
+        {catalog.isError ? (
+          <div className="mt-10 rounded-card border border-danger/30 bg-danger-soft px-4 py-8 text-center">
+            <p className="text-sm font-medium text-danger">Katalog belum bisa dimuat</p>
+            <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted">
+              {catalog.error instanceof Error
+                ? catalog.error.message
+                : 'Terjadi kesalahan tak dikenal'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void catalog.refetch()}
+              className="mt-4 rounded-control border border-line bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+            >
+              Coba lagi
+            </button>
           </div>
+        ) : catalog.isPending ? (
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" aria-hidden>
+            {['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'].map((skeleton) => (
+              <div
+                key={skeleton}
+                className="flex min-h-[104px] flex-col justify-between rounded-card border border-line bg-surface p-3"
+              >
+                <span className="h-3.5 w-3/4 rounded-sm bg-surface-muted" />
+                <span className="h-3.5 w-1/2 rounded-sm bg-surface-muted" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {visibleProducts.map((product) => {
+                const inCart = cartQty(product.id)
+                const soldOut = product.stock <= 0
+                return (
+                  <button
+                    key={product.id}
+                    type="button"
+                    disabled={soldOut}
+                    onClick={() => addToCart(product)}
+                    className={cn(
+                      'group flex min-h-[104px] flex-col justify-between rounded-card border border-line bg-surface p-3 text-left transition-colors',
+                      soldOut
+                        ? 'cursor-not-allowed opacity-55'
+                        : 'hover:border-accent hover:bg-accent-soft/40',
+                    )}
+                  >
+                    <span className="text-sm font-medium leading-snug">{product.name}</span>
+                    <span className="mt-3 flex items-end justify-between gap-2">
+                      <span className="text-sm font-semibold tabular">
+                        {formatRupiah(product.price)}
+                      </span>
+                      <span className="text-[11px] text-muted">
+                        {soldOut ? 'Habis' : `Stok ${formatQty(product.stock)}`}
+                      </span>
+                    </span>
+                    {inCart > 0 && (
+                      <span className="mt-1 text-[11px] font-medium text-accent-strong tabular">
+                        {inCart} di pesanan
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            {visibleProducts.length === 0 && (
+              <div className="mt-10 rounded-card border border-dashed border-line-strong px-4 py-10 text-center">
+                <p className="text-sm font-medium">Produk tidak ditemukan</p>
+                <p className="mt-1 text-sm text-muted">Coba kata kunci lain atau ganti kategori.</p>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -317,7 +256,7 @@ export function PosPage() {
           {itemCount > 0 && (
             <button
               type="button"
-              onClick={clearCart}
+              onClick={clearCurrentCart}
               className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted transition-colors hover:bg-danger-soft hover:text-danger"
             >
               <Trash2 aria-hidden className="size-4" strokeWidth={1.75} />
@@ -336,37 +275,38 @@ export function PosPage() {
             </div>
           ) : (
             <ul className="divide-y divide-line">
-              {Object.entries(cart).map(([id, qty]) => {
-                const product = DEMO_PRODUCTS.find((item) => item.id === id)
-                if (!product) return null
+              {cart.lines.map((line) => {
+                const priced = pricing.lines.find((item) => item.id === line.key)
                 return (
-                  <li key={id} className="py-3">
+                  <li key={line.key} className="py-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{product.name}</p>
+                        <p className="truncate text-sm font-medium">{line.name}</p>
                         <p className="text-xs text-muted tabular">
-                          {formatRupiah(product.price)} · {product.unit}
+                          {formatRupiah(line.unitPrice)} · {line.unit}
                         </p>
                       </div>
                       <p className="shrink-0 text-sm font-medium tabular">
-                        {formatRupiah(product.price * qty)}
+                        {formatRupiah(priced?.lineTotal ?? line.unitPrice * line.qty)}
                       </p>
                     </div>
                     <div className="mt-2 flex items-center justify-between">
                       <div className="inline-flex items-center rounded-control border border-line">
                         <button
                           type="button"
-                          aria-label={`Kurangi ${product.name}`}
-                          onClick={() => changeQty(id, -1)}
+                          aria-label={`Kurangi ${line.name}`}
+                          onClick={() => changeQty(line.key, -1)}
                           className="flex size-8 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-ink"
                         >
                           <Minus aria-hidden className="size-4" strokeWidth={1.75} />
                         </button>
-                        <span className="w-9 text-center text-sm tabular">{formatQty(qty)}</span>
+                        <span className="w-9 text-center text-sm tabular">
+                          {formatQty(line.qty)}
+                        </span>
                         <button
                           type="button"
-                          aria-label={`Tambah ${product.name}`}
-                          onClick={() => changeQty(id, 1)}
+                          aria-label={`Tambah ${line.name}`}
+                          onClick={() => changeQty(line.key, 1)}
                           className="flex size-8 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-ink"
                         >
                           <Plus aria-hidden className="size-4" strokeWidth={1.75} />
@@ -374,7 +314,7 @@ export function PosPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => changeQty(id, -qty)}
+                        onClick={() => removeCartLine(line.key)}
                         className="rounded-control px-2 py-1 text-xs text-faint transition-colors hover:text-danger"
                       >
                         Hapus
@@ -408,7 +348,7 @@ export function PosPage() {
             disabled={itemCount === 0}
             onClick={() =>
               setNotice(
-                'Pembayaran dan cetak struk tersambung pada Fase 3. Keranjang ini belum tercatat.',
+                'Pembayaran tunai dan cetak struk tersambung di Fase 2. Keranjang ini belum tercatat.',
               )
             }
             className={cn(

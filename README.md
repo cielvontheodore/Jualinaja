@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F0 — fondasi**. Belum siap dipakai di toko. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F1 — domain core + database lokal**. POS membaca katalog dari SQLite/OPFS, tetapi pembayaran, struk, shift, dan sync belum tersambung. Belum siap dipakai di toko. Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 
@@ -47,11 +47,23 @@ pnpm infra:down  # matikan infrastruktur
 apps/app       React SPA (POS, katalog, laporan)
 apps/api       Fastify API
 packages/core  domain murni: uang, pajak, keranjang, order
-packages/db    skema SQLite + migrasi + repository
+packages/db    skema SQLite + migrasi + repository + driver Node/web
+packages/sync  kontrak command & outbox sync
 packages/shared tipe & skema Zod lintas client/server
 docs/          arsitektur, fitur, fungsionalitas, rencana
 infra/         Docker Compose untuk pengembangan
 ```
+
+### Catatan deploy web
+
+SQLite WASM memakai OPFS di Web Worker. Server wajib mengirim header:
+
+```
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+`vite dev` dan `vite preview` sudah mengaturnya. Tanpa header ini database jatuh ke mode in-memory (data hilang saat reload).
 
 ## Dokumen
 

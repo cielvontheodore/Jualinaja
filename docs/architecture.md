@@ -126,11 +126,15 @@ Aturan:
 
 ### 4.4 Driver database
 
-| Platform  | Driver                          | Catatan                                                                               |
-| --------- | ------------------------------- | ------------------------------------------------------------------------------------- |
-| Web       | `sqlite-wasm` + OPFS di Worker  | `navigator.storage.persist()`; fallback IndexedDB-backed VFS jika OPFS tidak tersedia |
-| Tauri     | `tauri-plugin-sql` / `rusqlite` | File di app data dir; backup file mudah                                               |
-| Capacitor | `@capacitor-community/sqlite`   | Mendukung SQLCipher (opsional v1.1)                                                   |
+| Platform  | Driver                          | Catatan                                                                                 |
+| --------- | ------------------------------- | --------------------------------------------------------------------------------------- |
+| Web       | `sqlite-wasm` + OPFS di Worker  | `navigator.storage.persist()`; fallback in-memory + peringatan bila OPFS tidak tersedia |
+| Tauri     | `tauri-plugin-sql` / `rusqlite` | File di app data dir; backup file mudah                                                 |
+| Capacitor | `@capacitor-community/sqlite`   | Mendukung SQLCipher (opsional v1.1)                                                     |
+
+Web memakai Web Locks untuk mencegah dua tab menulis bersamaan. Hosting wajib mengirim
+`Cross-Origin-Opener-Policy: same-origin` dan `Cross-Origin-Embedder-Policy: require-corp`
+agar OPFS aktif; tanpa itu database jatuh ke mode in-memory dan data hilang saat reload.
 
 Semua driver mengimplementasikan:
 

@@ -70,6 +70,7 @@ Versi di atas adalah **major/minimum**; versi pasti dikunci di `pnpm-lock.yaml` 
 - **SQLite di semua platform** agar laporan (join, `GROUP BY`, `SUM`) tidak perlu logika ulang dan skema hanya satu.
 - Driver seragam `SqliteDriver`:
   - Web: `@sqlite.org/sqlite-wasm` + OPFS SyncAccessHandle, dijalankan di Web Worker, dipanggil via Comlink agar UI tidak blokir.
+  - Node/test: `node:sqlite` (`DatabaseSync`) tanpa dependensi native.
   - Desktop: `tauri-plugin-sql` (SQLite) atau command Rust `rusqlite`.
   - Mobile: `@capacitor-community/sqlite`.
 - Drizzle memakai driver `sqlite-proxy`, sehingga satu definisi skema + query builder dipakai di tiga driver.
