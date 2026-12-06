@@ -4,7 +4,9 @@ Panduan untuk agent dan kontributor. Baca ini sebelum mengubah kode.
 
 ## Status
 
-F1 (domain core + database lokal) selesai: `packages/core` mencakup uang, pajak, keranjang, state machine order, split tender, shift, UUIDv7, dan nomor order. `packages/db` punya skema SQLite, migrasi, driver Node (`node:sqlite`) dan web (sqlite-wasm + OPFS + Web Locks), repository katalog/order, event bus, dan seed 20 produk. `packages/sync` punya kontrak command dan outbox dengan backoff. POS membaca katalog dari SQLite lokal. Belum ada pembayaran/struk/shift UI, sync jaringan, backend penuh, atau printer.
+F1 (domain core + database lokal) selesai: `packages/core` mencakup uang, pajak, keranjang, state machine order, split tender, shift, UUIDv7, dan nomor order. `packages/db` punya skema SQLite, migrasi, driver Node (`node:sqlite`) dan web (sqlite-wasm + OPFS + Web Locks), repository katalog/order/shift, event bus, dan seed 20 produk. `packages/sync` punya kontrak command dan outbox dengan backoff.
+
+F2 (POS inti) berjalan: POS membaca katalog lokal, memilih varian, membuka/menutup shift, mencatat kas masuk/keluar, menerima tunai dan split tender manual (QRIS/kartu), menahan/melanjutkan pesanan, mencetak struk HTML, dan menampilkan riwayat. Belum ada diskon/void/refund, sync jaringan, backend penuh, atau printer thermal.
 
 ## Perintah
 
@@ -14,6 +16,7 @@ pnpm infra:up          # Postgres, MinIO, Mailpit
 pnpm dev               # app + api
 pnpm dev:app           # hanya web
 pnpm test
+pnpm e2e               # Playwright; browser Chromium harus terpasang
 pnpm typecheck
 pnpm lint
 pnpm build

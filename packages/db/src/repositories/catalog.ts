@@ -1,6 +1,17 @@
-import { and, asc, eq, isNull, like, or, type SQL, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, like, or, type SQL, sql } from 'drizzle-orm'
 import type { Orm } from '../orm.ts'
-import { categories, products } from '../schema.ts'
+import { categories, products, productVariants } from '../schema.ts'
+
+export interface CatalogVariant {
+  readonly id: string
+  readonly name: string
+  readonly sku: string | null
+  readonly barcode: string | null
+  readonly price: number
+  readonly costPrice: number
+  readonly stock: number
+  readonly isDefault: boolean
+}
 
 export interface CatalogProduct {
   readonly id: string
@@ -14,6 +25,7 @@ export interface CatalogProduct {
   readonly trackStock: boolean
   readonly categoryId: string | null
   readonly categoryName: string | null
+  readonly variants: readonly CatalogVariant[]
 }
 
 export interface CatalogCategory {
@@ -62,7 +74,7 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
     if (search) conditions.push(search)
   }
 
-  return orm
+  const rows = await orm
     .select({
       id: products.id,
       name: products.name,
@@ -79,6 +91,55 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
     .from(products)
     .where(and(...conditions))
     .orderBy(asc(products.sortOrder), asc(products.name))
+
+  if (rows.length === 0) return []
+
+  const variantRows = await orm
+    .select({
+      id: productVariants.id,
+      productId: productVariants.productId,
+      name: productVariants.name,
+      sku: productVariants.sku,
+      barcode: productVariants.barcode,
+      price: productVariants.sellPrice,
+      costPrice: productVariants.costPrice,
+      isDefault: productVariants.isDefault,
+      stock: sql<number>`coalesce((
+        select sum(sl.qty)
+        from stock_levels sl
+        where sl.variant_id = product_variants.id
+          and sl.outlet_id = ${input.outletId}
+      ), 0)`,
+    })
+    .from(productVariants)
+    .where(
+      and(
+        inArray(
+          productVariants.productId,
+          rows.map((row) => row.id),
+        ),
+        isNull(productVariants.deletedAt),
+      ),
+    )
+    .orderBy(asc(productVariants.sortOrder), asc(productVariants.name))
+
+  const variantsByProduct = new Map<string, CatalogVariant[]>()
+  for (const variant of variantRows) {
+    const list = variantsByProduct.get(variant.productId) ?? []
+    list.push({
+      id: variant.id,
+      name: variant.name,
+      sku: variant.sku,
+      barcode: variant.barcode,
+      price: variant.price,
+      costPrice: variant.costPrice,
+      stock: variant.stock,
+      isDefault: variant.isDefault,
+    })
+    variantsByProduct.set(variant.productId, list)
+  }
+
+  return rows.map((row) => ({ ...row, variants: variantsByProduct.get(row.id) ?? [] }))
 }
 
 export async function listCategories(orm: Orm, businessId: string): Promise<CatalogCategory[]> {

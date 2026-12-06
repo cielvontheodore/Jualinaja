@@ -12,6 +12,7 @@
     "dev:api": "pnpm --filter @jualinaja/api dev",
     "build": "turbo run build",
     "test": "turbo run test",
+    "e2e": "playwright test",
     "typecheck": "turbo run typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "^1.65.2",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

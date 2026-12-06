@@ -1,5 +1,5 @@
-import { normalizeTenders, summarizeTenders, uuidv7 } from '@jualinaja/core'
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { formatOrderNumber, normalizeTenders, summarizeTenders, uuidv7 } from '@jualinaja/core'
+import { and, desc, eq, like, sql } from 'drizzle-orm'
 import type { Database } from '../database.ts'
 import type { PaymentMethod, PaymentStatus } from '../schema.ts'
 import { orderItems, orders, outbox, payments, stockLevels, stockMovements } from '../schema.ts'
@@ -246,4 +246,147 @@ export async function listRecentOrders(
     .where(and(eq(orders.businessId, input.businessId), eq(orders.outletId, input.outletId)))
     .orderBy(desc(orders.clientCreatedAt))
     .limit(input.limit ?? 20)
+}
+
+export interface NextOrderNumberInput {
+  readonly businessId: string
+  readonly outletCode: string
+  readonly deviceCode: string
+  readonly date: Date
+  readonly timeZone?: string
+}
+
+/**
+ * Cari counter tertinggi untuk prefix outlet/device/hari, lalu +1.
+ * Dipanggil sebelum transaksi; unique index tetap menjadi pengaman terakhir.
+ */
+export async function nextOrderNumber(
+  database: Database,
+  input: NextOrderNumberInput,
+): Promise<string> {
+  const sample = formatOrderNumber({
+    outletCode: input.outletCode,
+    deviceCode: input.deviceCode,
+    date: input.date,
+    timeZone: input.timeZone,
+    counter: 1,
+  })
+  const prefix = sample.slice(0, sample.lastIndexOf('-') + 1)
+
+  const rows = await database.orm
+    .select({ number: orders.number })
+    .from(orders)
+    .where(and(eq(orders.businessId, input.businessId), like(orders.number, `${prefix}%`)))
+
+  let highest = 0
+  for (const row of rows) {
+    const suffix = row.number.slice(prefix.length)
+    if (!/^\d+$/.test(suffix)) continue
+    highest = Math.max(highest, Number(suffix))
+  }
+
+  return formatOrderNumber({
+    outletCode: input.outletCode,
+    deviceCode: input.deviceCode,
+    date: input.date,
+    timeZone: input.timeZone,
+    counter: highest + 1,
+  })
+}
+
+export interface OrderDetailItem {
+  readonly id: string
+  readonly productId: string | null
+  readonly variantId: string | null
+  readonly name: string
+  readonly sku: string | null
+  readonly qty: number
+  readonly unitPrice: number
+  readonly discountAmount: number
+  readonly lineTotal: number
+  readonly note: string | null
+}
+
+export interface OrderDetailPayment {
+  readonly id: string
+  readonly method: string
+  readonly amount: number
+  readonly tendered: number
+  readonly change: number
+}
+
+export interface OrderDetail {
+  readonly id: string
+  readonly number: string
+  readonly status: string
+  readonly subtotal: number
+  readonly itemDiscountTotal: number
+  readonly orderDiscountTotal: number
+  readonly taxTotal: number
+  readonly serviceCharge: number
+  readonly rounding: number
+  readonly total: number
+  readonly paidTotal: number
+  readonly changeDue: number
+  readonly note: string | null
+  readonly clientCreatedAt: number
+  readonly items: readonly OrderDetailItem[]
+  readonly payments: readonly OrderDetailPayment[]
+}
+
+export async function getOrderDetail(
+  database: Database,
+  orderId: string,
+): Promise<OrderDetail | null> {
+  const [order] = await database.orm
+    .select({
+      id: orders.id,
+      number: orders.number,
+      status: orders.status,
+      subtotal: orders.subtotal,
+      itemDiscountTotal: orders.itemDiscountTotal,
+      orderDiscountTotal: orders.orderDiscountTotal,
+      taxTotal: orders.taxTotal,
+      serviceCharge: orders.serviceCharge,
+      rounding: orders.rounding,
+      total: orders.total,
+      paidTotal: orders.paidTotal,
+      changeDue: orders.changeDue,
+      note: orders.note,
+      clientCreatedAt: orders.clientCreatedAt,
+    })
+    .from(orders)
+    .where(eq(orders.id, orderId))
+    .limit(1)
+
+  if (!order) return null
+
+  const items = await database.orm
+    .select({
+      id: orderItems.id,
+      productId: orderItems.productId,
+      variantId: orderItems.variantId,
+      name: orderItems.nameSnapshot,
+      sku: orderItems.skuSnapshot,
+      qty: orderItems.qty,
+      unitPrice: orderItems.unitPrice,
+      discountAmount: orderItems.discountAmount,
+      lineTotal: orderItems.lineTotal,
+      note: orderItems.note,
+    })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId))
+
+  const paymentRows = await database.orm
+    .select({
+      id: payments.id,
+      method: payments.method,
+      amount: payments.amount,
+      tendered: payments.tendered,
+      change: payments.change,
+    })
+    .from(payments)
+    .where(eq(payments.orderId, orderId))
+
+  return { ...order, items, payments: paymentRows }
 }

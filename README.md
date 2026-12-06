@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F1 — domain core + database lokal**. POS membaca katalog dari SQLite/OPFS, tetapi pembayaran, struk, shift, dan sync belum tersambung. Belum siap dipakai di toko. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F2 — POS inti (dogfood)**. Jual tunai dan split tender manual (QRIS/kartu), shift dengan kas masuk/keluar, tahan/lanjutkan pesanan, struk HTML, serta riwayat transaksi berjalan offline di SQLite/OPFS. Sync jaringan, diskon/void, refund, dan printer thermal belum ada. Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 
@@ -35,6 +35,7 @@ Perintah lain:
 
 ```bash
 pnpm test        # unit test
+pnpm e2e         # E2E Playwright (butuh browser Chromium)
 pnpm typecheck   # TypeScript
 pnpm lint        # Biome
 pnpm build       # build web

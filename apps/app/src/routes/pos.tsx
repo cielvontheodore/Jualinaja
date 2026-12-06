@@ -2,26 +2,31 @@ import {
   addLine,
   type CartState,
   cartItemCount,
-  clearCart,
   emptyCart,
   priceCart,
-  removeLine,
-  setLineQty,
+  uuidv7,
 } from '@jualinaja/core'
 import {
   type CatalogCategory,
   type CatalogProduct,
-  DEMO_BUSINESS_ID,
-  DEMO_OUTLET_ID,
+  type CatalogVariant,
   listCategories,
   listProducts,
 } from '@jualinaja/db'
 import { useQuery } from '@tanstack/react-query'
-import { Minus, Plus, Search, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Inbox, Search, ShoppingBag } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CartPanel } from '../components/cart-panel'
+import { Modal } from '../components/modal'
+import { PaymentDialog } from '../components/payment-dialog'
+import { ReceiptDialog } from '../components/receipt-dialog'
+import { useShift } from '../components/shift-context'
 import { getDatabase } from '../db'
 import { cn } from '../lib/cn'
-import { formatQty, formatRupiah } from '../lib/format'
+import { formatQty, formatRupiah, formatTime } from '../lib/format'
+import { type HeldCart, heldCartLabel, loadHeldCarts, saveHeldCarts } from '../lib/held-carts'
+import { queryKeys } from '../lib/queries'
+import { SESSION } from '../lib/session'
 
 const ALL_CATEGORIES = 'all'
 
@@ -29,18 +34,28 @@ export function PosPage() {
   const [cart, setCart] = useState<CartState>(emptyCart)
   const [query, setQuery] = useState('')
   const [categoryId, setCategoryId] = useState<string>(ALL_CATEGORIES)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [variantProduct, setVariantProduct] = useState<CatalogProduct | null>(null)
+  const [cartOpen, setCartOpen] = useState(false)
+  const [heldOpen, setHeldOpen] = useState(false)
+  const [heldCarts, setHeldCarts] = useState<HeldCart[]>(loadHeldCarts)
+  const [paymentOpen, setPaymentOpen] = useState(false)
+  const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
+  const { shift, openShiftDialog } = useShift()
+
+  useEffect(() => {
+    saveHeldCarts(heldCarts)
+  }, [heldCarts])
 
   const catalog = useQuery({
-    queryKey: ['catalog'],
+    queryKey: queryKeys.catalog,
     queryFn: async () => {
       const database = await getDatabase()
       const [products, categories] = await Promise.all([
         listProducts(database.orm, {
-          businessId: DEMO_BUSINESS_ID,
-          outletId: DEMO_OUTLET_ID,
+          businessId: SESSION.businessId,
+          outletId: SESSION.outletId,
         }),
-        listCategories(database.orm, DEMO_BUSINESS_ID),
+        listCategories(database.orm, SESSION.businessId),
       ])
       return { products, categories }
     },
@@ -62,51 +77,93 @@ export function PosPage() {
     })
   }, [products, query, categoryId])
 
-  const pricing = useMemo(() => priceCart(cart), [cart])
+  const pricing = useMemo(() => priceCart({ ...cart, roundingTo: SESSION.roundingTo }), [cart])
   const itemCount = cartItemCount(cart)
 
-  function addToCart(product: CatalogProduct) {
-    setNotice(null)
+  function addProduct(product: CatalogProduct, variant?: CatalogVariant) {
     setCart((previous) =>
       addLine(previous, {
-        key: product.id,
+        key: variant ? `${product.id}:${variant.id}` : product.id,
         productId: product.id,
-        name: product.name,
-        sku: product.sku ?? undefined,
+        variantId: variant?.id,
+        name: variant ? `${product.name} — ${variant.name}` : product.name,
+        sku: variant?.sku ?? product.sku ?? undefined,
         unit: product.unit,
-        unitPrice: product.price,
+        unitPrice: variant?.price ?? product.price,
+        unitCost: variant?.costPrice ?? product.costPrice,
         qty: 1,
       }),
     )
   }
 
-  function changeQty(key: string, delta: number) {
-    setNotice(null)
-    setCart((previous) => {
-      const line = previous.lines.find((item) => item.key === key)
-      if (!line) return previous
-      return setLineQty(previous, key, line.qty + delta)
-    })
+  function handleProductClick(product: CatalogProduct) {
+    if (product.variants.length > 0) {
+      setVariantProduct(product)
+      return
+    }
+    addProduct(product)
   }
 
-  function removeCartLine(key: string) {
-    setNotice(null)
-    setCart((previous) => removeLine(previous, key))
-  }
-
-  function clearCurrentCart() {
-    setCart(clearCart(cart))
-    setNotice(null)
+  function chooseVariant(product: CatalogProduct, variant: CatalogVariant) {
+    addProduct(product, variant)
+    setVariantProduct(null)
   }
 
   function cartQty(productId: string): number {
-    return cart.lines.find((line) => line.key === productId)?.qty ?? 0
+    return cart.lines
+      .filter((line) => line.productId === productId)
+      .reduce((sum, line) => sum + line.qty, 0)
+  }
+
+  function handlePay() {
+    setCartOpen(false)
+    if (!shift) {
+      openShiftDialog()
+      return
+    }
+    setPaymentOpen(true)
+  }
+
+  function holdCurrentCart() {
+    if (cart.lines.length === 0) return
+    const snapshot: HeldCart = {
+      id: uuidv7(),
+      label: heldCartLabel(cart),
+      createdAt: Date.now(),
+      cart,
+    }
+    setHeldCarts((previous) => [snapshot, ...previous])
+    setCart(emptyCart)
+    setCartOpen(false)
+  }
+
+  function recallHeld(held: HeldCart) {
+    const remaining = heldCarts.filter((item) => item.id !== held.id)
+    const next =
+      cart.lines.length > 0
+        ? [
+            {
+              id: uuidv7(),
+              label: heldCartLabel(cart),
+              createdAt: Date.now(),
+              cart,
+            } satisfies HeldCart,
+            ...remaining,
+          ]
+        : remaining
+    setHeldCarts(next)
+    setCart(held.cart)
+    setHeldOpen(false)
+  }
+
+  function removeHeld(id: string) {
+    setHeldCarts((previous) => previous.filter((item) => item.id !== id))
   }
 
   const categoryOptions: CatalogCategory[] = categories
 
   return (
-    <div className="grid min-h-[calc(100dvh-3.5rem)] lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid min-h-[calc(100dvh-3.5rem)] pb-24 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
       <section className="min-w-0 px-4 py-4 md:px-6 md:py-6" aria-label="Katalog produk">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative flex-1">
@@ -124,6 +181,16 @@ export function PosPage() {
               className="h-11 w-full rounded-control border border-line bg-surface pl-9 pr-3 text-sm placeholder:text-faint focus:border-accent focus:outline-none"
             />
           </label>
+          {heldCarts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setHeldOpen(true)}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-control border border-warning/30 bg-warning-soft px-3 text-sm font-medium text-warning transition-colors hover:bg-warning-soft/70 sm:self-auto"
+            >
+              <Inbox aria-hidden className="size-4" strokeWidth={1.75} />
+              {heldCarts.length} ditahan
+            </button>
+          )}
         </div>
 
         <p className="mt-2 text-xs text-faint">
@@ -205,7 +272,7 @@ export function PosPage() {
                     key={product.id}
                     type="button"
                     disabled={soldOut}
-                    onClick={() => addToCart(product)}
+                    onClick={() => handleProductClick(product)}
                     className={cn(
                       'group flex min-h-[104px] flex-col justify-between rounded-card border border-line bg-surface p-3 text-left transition-colors',
                       soldOut
@@ -219,7 +286,11 @@ export function PosPage() {
                         {formatRupiah(product.price)}
                       </span>
                       <span className="text-[11px] text-muted">
-                        {soldOut ? 'Habis' : `Stok ${formatQty(product.stock)}`}
+                        {soldOut
+                          ? 'Habis'
+                          : product.variants.length > 0
+                            ? `${product.variants.length} varian`
+                            : `Stok ${formatQty(product.stock)}`}
                       </span>
                     </span>
                     {inCart > 0 && (
@@ -244,134 +315,158 @@ export function PosPage() {
 
       <aside
         aria-label="Pesanan"
-        className="flex flex-col border-t border-line bg-surface lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:border-l lg:border-t-0"
+        className="hidden border-l border-line bg-surface lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <div>
-            <h2 className="text-sm font-semibold">Pesanan</h2>
-            <p className="text-xs text-muted tabular">
-              {itemCount === 0 ? 'Belum ada item' : `${formatQty(itemCount)} item`}
-            </p>
-          </div>
-          {itemCount > 0 && (
-            <button
-              type="button"
-              onClick={clearCurrentCart}
-              className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted transition-colors hover:bg-danger-soft hover:text-danger"
-            >
-              <Trash2 aria-hidden className="size-4" strokeWidth={1.75} />
-              Kosongkan
-            </button>
-          )}
-        </div>
+        <CartPanel
+          cart={cart}
+          pricing={pricing}
+          hasShift={shift !== null}
+          onChange={setCart}
+          onPay={handlePay}
+          onHold={holdCurrentCart}
+        />
+      </aside>
 
-        <div className="flex-1 overflow-y-auto px-4">
-          {itemCount === 0 ? (
-            <div className="flex h-full min-h-40 flex-col items-center justify-center py-10 text-center">
-              <p className="text-sm font-medium text-muted">Keranjang kosong</p>
-              <p className="mt-1 max-w-48 text-xs leading-5 text-faint">
-                Pilih produk di sebelah kiri untuk mulai transaksi.
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-line">
-              {cart.lines.map((line) => {
-                const priced = pricing.lines.find((item) => item.id === line.key)
-                return (
-                  <li key={line.key} className="py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{line.name}</p>
-                        <p className="text-xs text-muted tabular">
-                          {formatRupiah(line.unitPrice)} · {line.unit}
-                        </p>
-                      </div>
-                      <p className="shrink-0 text-sm font-medium tabular">
-                        {formatRupiah(priced?.lineTotal ?? line.unitPrice * line.qty)}
-                      </p>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="inline-flex items-center rounded-control border border-line">
-                        <button
-                          type="button"
-                          aria-label={`Kurangi ${line.name}`}
-                          onClick={() => changeQty(line.key, -1)}
-                          className="flex size-8 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-ink"
-                        >
-                          <Minus aria-hidden className="size-4" strokeWidth={1.75} />
-                        </button>
-                        <span className="w-9 text-center text-sm tabular">
-                          {formatQty(line.qty)}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Tambah ${line.name}`}
-                          onClick={() => changeQty(line.key, 1)}
-                          className="flex size-8 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-ink"
-                        >
-                          <Plus aria-hidden className="size-4" strokeWidth={1.75} />
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeCartLine(line.key)}
-                        className="rounded-control px-2 py-1 text-xs text-faint transition-colors hover:text-danger"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
-
-        <div className="border-t border-line px-4 py-4">
-          <dl className="space-y-1.5 text-sm">
-            <div className="flex items-center justify-between">
-              <dt className="text-muted">Subtotal</dt>
-              <dd className="tabular">{formatRupiah(pricing.netSubtotal)}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-muted">Pajak</dt>
-              <dd className="text-muted">0%</dd>
-            </div>
-            <div className="flex items-center justify-between border-t border-dashed border-line-strong pt-3">
-              <dt className="font-medium">Total</dt>
-              <dd className="text-lg font-semibold tabular">{formatRupiah(pricing.total)}</dd>
-            </div>
-          </dl>
-
+      {itemCount > 0 && (
+        <div className="fixed inset-x-0 bottom-16 z-20 border-t border-line bg-surface px-3 py-2 lg:hidden">
           <button
             type="button"
-            disabled={itemCount === 0}
-            onClick={() =>
-              setNotice(
-                'Pembayaran tunai dan cetak struk tersambung di Fase 2. Keranjang ini belum tercatat.',
-              )
-            }
-            className={cn(
-              'mt-3 flex h-12 w-full items-center justify-center rounded-control text-sm font-semibold transition-colors',
-              itemCount === 0
-                ? 'cursor-not-allowed bg-surface-muted text-faint'
-                : 'bg-accent text-surface hover:bg-accent-strong',
-            )}
+            onClick={() => setCartOpen(true)}
+            className="flex h-11 w-full items-center justify-between rounded-control bg-accent px-3 text-surface"
           >
-            Bayar
-            {itemCount > 0 && <span className="ml-2 tabular">{formatRupiah(pricing.total)}</span>}
+            <span className="inline-flex items-center gap-2 text-sm font-medium">
+              <ShoppingBag aria-hidden className="size-4" strokeWidth={1.75} />
+              {formatQty(itemCount)} item
+            </span>
+            <span className="text-sm font-semibold tabular">{formatRupiah(pricing.total)}</span>
           </button>
+        </div>
+      )}
 
-          {notice && (
-            <p
-              role="status"
-              className="mt-3 rounded-control bg-warning-soft px-3 py-2 text-xs leading-5 text-warning"
-            >
-              {notice}
-            </p>
+      <Modal
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        title="Keranjang"
+        wide
+        className="max-h-[88dvh]"
+      >
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <CartPanel
+            cart={cart}
+            pricing={pricing}
+            hasShift={shift !== null}
+            onChange={setCart}
+            onPay={handlePay}
+            onHold={holdCurrentCart}
+            onAfterPay={() => setCartOpen(false)}
+          />
+        </div>
+      </Modal>
+
+      <Modal
+        open={heldOpen}
+        onClose={() => setHeldOpen(false)}
+        title="Pesanan ditahan"
+        description={`${heldCarts.length} pesanan tersimpan di perangkat ini.`}
+        wide
+      >
+        <div className="overflow-y-auto px-4 py-3">
+          <ul className="space-y-2">
+            {heldCarts.map((held) => {
+              const total = priceCart({
+                ...held.cart,
+                roundingTo: SESSION.roundingTo,
+              }).total
+              return (
+                <li key={held.id} className="rounded-card border border-line bg-surface px-3 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{held.label}</p>
+                      <p className="mt-0.5 text-xs text-muted tabular">
+                        {formatTime(held.createdAt)} · {formatQty(cartItemCount(held.cart))} item
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-sm font-semibold tabular">{formatRupiah(total)}</p>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => recallHeld(held)}
+                      className="h-9 flex-1 rounded-control bg-accent text-xs font-semibold text-surface transition-colors hover:bg-accent-strong"
+                    >
+                      Lanjutkan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeHeld(held.id)}
+                      className="h-9 rounded-control border border-line bg-surface px-3 text-xs font-medium text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          {heldCarts.length === 0 && (
+            <p className="py-10 text-center text-sm text-muted">Tidak ada pesanan ditahan.</p>
           )}
         </div>
-      </aside>
+      </Modal>
+
+      <Modal
+        open={variantProduct !== null}
+        onClose={() => setVariantProduct(null)}
+        title={variantProduct?.name ?? 'Pilih varian'}
+        description="Harga dan stok mengikuti varian."
+      >
+        <div className="overflow-y-auto px-4 py-3">
+          <ul className="space-y-2">
+            {variantProduct?.variants.map((variant) => {
+              const soldOut = variant.stock <= 0
+              return (
+                <li key={variant.id}>
+                  <button
+                    type="button"
+                    disabled={soldOut}
+                    onClick={() => chooseVariant(variantProduct, variant)}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-3 rounded-control border border-line px-3 py-3 text-left transition-colors',
+                      soldOut
+                        ? 'cursor-not-allowed opacity-55'
+                        : 'hover:border-accent hover:bg-accent-soft/40',
+                    )}
+                  >
+                    <span>
+                      <span className="block text-sm font-medium">{variant.name}</span>
+                      <span className="block text-xs text-muted">
+                        {soldOut ? 'Habis' : `Stok ${formatQty(variant.stock)}`}
+                      </span>
+                    </span>
+                    <span className="text-sm font-semibold tabular">
+                      {formatRupiah(variant.price)}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </Modal>
+
+      <PaymentDialog
+        open={paymentOpen}
+        onClose={() => setPaymentOpen(false)}
+        cart={cart}
+        pricing={pricing}
+        onCompleted={(orderId) => {
+          setPaymentOpen(false)
+          setCart(emptyCart)
+          setReceiptOrderId(orderId)
+        }}
+      />
+
+      <ReceiptDialog orderId={receiptOrderId} onClose={() => setReceiptOrderId(null)} />
     </div>
   )
 }

@@ -9,6 +9,7 @@ export interface CartLine {
   readonly sku?: string
   readonly unit: string
   readonly unitPrice: number
+  readonly unitCost?: number
   readonly qty: number
   readonly discount?: Discount
   readonly tax?: TaxRate

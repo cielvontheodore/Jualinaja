@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
 import { AppShell } from './components/app-shell'
+import { HistoryPage } from './routes/history'
 import { PlaceholderPage } from './routes/placeholder'
 import { PosPage } from './routes/pos'
 
@@ -25,6 +26,12 @@ const posRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: PosPage,
+})
+
+const historyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/riwayat',
+  component: HistoryPage,
 })
 
 const productsRoute = createRoute({
@@ -73,6 +80,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   posRoute,
+  historyRoute,
   productsRoute,
   stockRoute,
   reportsRoute,

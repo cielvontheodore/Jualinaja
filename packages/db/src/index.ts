@@ -11,17 +11,42 @@ export { createOrm } from './orm.ts'
 export type {
   CatalogCategory,
   CatalogProduct,
+  CatalogVariant,
   ListProductsInput,
 } from './repositories/catalog.ts'
 export { listCategories, listProducts } from './repositories/catalog.ts'
 export type {
   CreateSaleInput,
   CreateSaleResult,
+  NextOrderNumberInput,
+  OrderDetail,
+  OrderDetailItem,
+  OrderDetailPayment,
   RecentOrder,
   SaleItemInput,
   SalePaymentInput,
 } from './repositories/orders.ts'
-export { createSale, listRecentOrders } from './repositories/orders.ts'
+export {
+  createSale,
+  getOrderDetail,
+  listRecentOrders,
+  nextOrderNumber,
+} from './repositories/orders.ts'
+export type {
+  ActiveShift,
+  CashMovementInput,
+  CloseShiftInput,
+  OpenShiftInput,
+  ShiftCashSummary,
+  ShiftCloseSummary,
+} from './repositories/shifts.ts'
+export {
+  addCashMovement,
+  closeShift,
+  getActiveShift,
+  getShiftSummary,
+  openShift,
+} from './repositories/shifts.ts'
 export type { SeedOptions, SeedResult } from './seed.ts'
 export {
   DEMO_BUSINESS_ID,

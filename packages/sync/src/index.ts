@@ -7,6 +7,7 @@ export const SYNC_COMMANDS = [
   'stock.adjust',
   'shift.open',
   'shift.close',
+  'shift.cash_movement',
 ] as const
 
 export type SyncCommandType = (typeof SYNC_COMMANDS)[number]

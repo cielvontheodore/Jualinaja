@@ -1,9 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { BarChart3, Boxes, Package, Receipt, Settings, Store, WifiOff } from 'lucide-react'
+import { BarChart3, Boxes, History, Package, Receipt, Settings, Store, WifiOff } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useOutboxCount } from '../lib/queries'
+import { SESSION } from '../lib/session'
+import { ShiftStatus } from './shift-context'
 
 const navItems = [
   { to: '/', label: 'Kasir', icon: Receipt },
+  { to: '/riwayat', label: 'Riwayat', icon: History },
   { to: '/produk', label: 'Produk', icon: Package },
   { to: '/stok', label: 'Stok', icon: Boxes },
   { to: '/laporan', label: 'Laporan', icon: BarChart3 },
@@ -11,6 +15,8 @@ const navItems = [
 ] as const
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const outbox = useOutboxCount()
+
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-surface md:flex">
@@ -39,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="border-t border-line px-4 py-4">
-          <p className="text-sm font-medium">Rina</p>
+          <p className="text-sm font-medium">{SESSION.cashierName}</p>
           <p className="text-xs text-muted">Kasir</p>
         </div>
       </aside>
@@ -51,8 +57,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Store aria-hidden className="size-[18px]" strokeWidth={1.75} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium leading-tight">Toko Contoh</p>
-              <p className="truncate text-xs text-muted">Shift belum dibuka</p>
+              <p className="truncate text-sm font-medium leading-tight">{SESSION.outletName}</p>
+              <div className="mt-0.5 flex items-center gap-2">
+                <ShiftStatus />
+              </div>
             </div>
           </div>
 
@@ -60,9 +68,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted sm:inline-flex">
               <WifiOff aria-hidden className="size-3.5" strokeWidth={1.75} />
               Mode lokal
+              {outbox.data !== undefined && outbox.data > 0 && (
+                <span className="rounded-full bg-warning-soft px-1.5 text-[10px] font-medium text-warning tabular">
+                  {outbox.data} antre
+                </span>
+              )}
             </span>
             <span className="inline-flex size-8 items-center justify-center rounded-full border border-line bg-surface text-xs font-medium text-muted">
-              R
+              {SESSION.cashierName.slice(0, 1)}
             </span>
           </div>
         </header>
@@ -72,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-surface md:hidden"
       >
         {navItems.map((item) => (
           <Link
