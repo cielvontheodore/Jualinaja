@@ -1,3 +1,4 @@
+export { ean13CheckDigit, isValidEan13, withEan13CheckDigit } from './barcode.ts'
 export type { CartLine, CartState } from './cart.ts'
 export {
   addLine,

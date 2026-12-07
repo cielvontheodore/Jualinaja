@@ -23,8 +23,10 @@ export interface CatalogProduct {
   readonly costPrice: number
   readonly stock: number
   readonly trackStock: boolean
+  readonly description: string | null
   readonly categoryId: string | null
   readonly categoryName: string | null
+  readonly version: number
   readonly variants: readonly CatalogVariant[]
 }
 
@@ -85,8 +87,10 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
       costPrice: products.costPrice,
       stock,
       trackStock: products.trackStock,
+      description: products.description,
       categoryId: products.categoryId,
       categoryName,
+      version: products.version,
     })
     .from(products)
     .where(and(...conditions))

@@ -158,7 +158,9 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Status F3.4**: QRIS statis bisa diunggah di `/pengaturan` dan tampil di dialog pembayaran; nomor referensi wajib untuk QRIS dan ikut tercetak di struk. Split tender mendukung QRIS, kartu, transfer, dan e-wallet.
 
-**Status F3.5**: scan kamera memakai `@zxing/browser` yang dimuat lazy, dengan fallback input barcode manual; struk digital punya tautan WhatsApp (teks 58 mm) dan tombol Simpan PDF lewat dialog cetak browser. Seluruh lingkup web F3 sudah ada; verifikasi printer fisik dan 100 skenario uang untuk gerbang G2 belum dijalankan.
+**Status F3.5**: scan kamera memakai `@zxing/browser` yang dimuat lazy, dengan fallback input barcode manual; struk digital punya tautan WhatsApp (teks 58 mm) dan tombol Simpan PDF lewat dialog cetak browser.
+
+**Status F3.6**: halaman `/produk` bisa menambah, mengedit, dan menonaktifkan produk lokal. Stok awal dicatat lewat `stock_movements`, barcode bisa manual atau EAN-13 internal otomatis, dan label 38×21 mm bisa dicetak di A4 (5×13) atau diunduh sebagai SVG. Setiap perubahan menulis outbox `catalog.upsert`, `catalog.delete`, atau `stock.adjust`; varian masih read-only. Seluruh lingkup web F3 sudah ada; verifikasi printer fisik dan 100 skenario uang untuk gerbang G2 belum dijalankan.
 
 **Risiko**: WebUSB tidak tersedia di Safari/Firefox → dokumentasikan, sediakan HTML print; desktop Tauri menutup celah di F7.
 

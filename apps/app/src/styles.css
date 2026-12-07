@@ -81,12 +81,57 @@
   }
 }
 
+.label-sheet {
+  display: grid;
+  grid-template-columns: repeat(5, 38mm);
+  grid-auto-rows: 21mm;
+  gap: 2mm;
+  width: max-content;
+}
+
+.label-card {
+  display: flex;
+  width: 38mm;
+  height: 21mm;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px dashed var(--color-line-strong);
+  padding: 1mm 1.5mm;
+  background: #fff;
+  color: #000;
+}
+
+.label-name {
+  width: 100%;
+  overflow: hidden;
+  font-size: 6.5pt;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label-barcode {
+  width: 100%;
+  height: auto;
+  max-height: 11mm;
+}
+
+.label-price {
+  font-size: 6.5pt;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
 @media print {
   @page {
     size: 80mm 200mm;
     margin: 3mm;
   }
-
   html,
   body {
     background: #fff;
@@ -120,5 +165,24 @@
     background: #fff;
     box-shadow: none;
     transform: translateX(-50%);
+  }
+
+  .label-sheet,
+  .label-sheet * {
+    visibility: visible;
+    color: #000;
+  }
+
+  .label-sheet {
+    position: fixed;
+    top: 0;
+    left: 0;
+    margin: 0;
+    gap: 2mm;
+  }
+
+  .label-card {
+    border: 0;
+    break-inside: avoid;
   }
 }

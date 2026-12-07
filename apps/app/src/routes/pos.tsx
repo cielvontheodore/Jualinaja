@@ -8,14 +8,7 @@ import {
   updateLine,
   uuidv7,
 } from '@jualinaja/core'
-import {
-  type CatalogCategory,
-  type CatalogProduct,
-  type CatalogVariant,
-  listCategories,
-  listProducts,
-} from '@jualinaja/db'
-import { useQuery } from '@tanstack/react-query'
+import type { CatalogCategory, CatalogProduct, CatalogVariant } from '@jualinaja/db'
 import { Inbox, ScanBarcode, Search, ShoppingBag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { CameraScanner } from '../components/camera-scanner'
@@ -26,11 +19,10 @@ import { NoteDialog } from '../components/note-dialog'
 import { PaymentDialog } from '../components/payment-dialog'
 import { ReceiptDialog } from '../components/receipt-dialog'
 import { useShift } from '../components/shift-context'
-import { getDatabase } from '../db'
 import { cn } from '../lib/cn'
 import { formatQty, formatRupiah, formatTime } from '../lib/format'
 import { type HeldCart, heldCartLabel, loadHeldCarts, saveHeldCarts } from '../lib/held-carts'
-import { queryKeys } from '../lib/queries'
+import { useCatalogData } from '../lib/queries'
 import { SESSION } from '../lib/session'
 
 const ALL_CATEGORIES = 'all'
@@ -57,20 +49,7 @@ export function PosPage() {
     saveHeldCarts(heldCarts)
   }, [heldCarts])
 
-  const catalog = useQuery({
-    queryKey: queryKeys.catalog,
-    queryFn: async () => {
-      const database = await getDatabase()
-      const [products, categories] = await Promise.all([
-        listProducts(database.orm, {
-          businessId: SESSION.businessId,
-          outletId: SESSION.outletId,
-        }),
-        listCategories(database.orm, SESSION.businessId),
-      ])
-      return { products, categories }
-    },
-  })
+  const catalog = useCatalogData()
 
   const products = catalog.data?.products ?? []
   const categories = catalog.data?.categories ?? []
@@ -258,7 +237,7 @@ export function PosPage() {
     )
   }
 
-  const categoryOptions: CatalogCategory[] = categories
+  const categoryOptions: readonly CatalogCategory[] = categories
 
   return (
     <div className="grid min-h-[calc(100dvh-3.5rem)] pb-24 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">

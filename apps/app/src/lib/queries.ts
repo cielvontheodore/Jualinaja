@@ -1,13 +1,24 @@
 import {
   type ActiveShift,
+  type ArchiveProductInput,
+  archiveProduct,
+  type CatalogCategory,
+  type CatalogProduct,
+  type CreateProductInput,
+  createProduct,
   getActiveShift,
   getOrderDetail,
+  listCategories,
+  listProducts,
   listRecentOrders,
   type OrderDetail,
+  type ProductWriteResult,
   type RecentOrder,
   type RefundSaleInput,
   type RefundSaleResult,
   refundSale,
+  type UpdateProductInput,
+  updateProduct,
 } from '@jualinaja/db'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDatabase } from '../db'
@@ -54,6 +65,76 @@ export function useRefundSale() {
         queryClient.invalidateQueries({ queryKey: queryKeys.orders }),
         queryClient.invalidateQueries({ queryKey: queryKeys.order(input.orderId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.shift }),
+        queryClient.invalidateQueries({ queryKey: ['outbox'] }),
+      ])
+    },
+  })
+}
+
+export interface CatalogData {
+  readonly products: readonly CatalogProduct[]
+  readonly categories: readonly CatalogCategory[]
+}
+
+export function useCatalogData() {
+  return useQuery<CatalogData>({
+    queryKey: queryKeys.catalog,
+    queryFn: async () => {
+      const database = await getDatabase()
+      const [products, categories] = await Promise.all([
+        listProducts(database.orm, {
+          businessId: SESSION.businessId,
+          outletId: SESSION.outletId,
+        }),
+        listCategories(database.orm, SESSION.businessId),
+      ])
+      return { products, categories }
+    },
+  })
+}
+
+export function useCreateProduct() {
+  const queryClient = useQueryClient()
+  return useMutation<ProductWriteResult, Error, CreateProductInput>({
+    mutationFn: async (input) => {
+      const database = await getDatabase()
+      return createProduct(database, input)
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.catalog }),
+        queryClient.invalidateQueries({ queryKey: ['outbox'] }),
+      ])
+    },
+  })
+}
+
+export function useUpdateProduct() {
+  const queryClient = useQueryClient()
+  return useMutation<ProductWriteResult, Error, UpdateProductInput>({
+    mutationFn: async (input) => {
+      const database = await getDatabase()
+      return updateProduct(database, input)
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.catalog }),
+        queryClient.invalidateQueries({ queryKey: ['outbox'] }),
+      ])
+    },
+  })
+}
+
+export function useArchiveProduct() {
+  const queryClient = useQueryClient()
+  return useMutation<ProductWriteResult, Error, ArchiveProductInput>({
+    mutationFn: async (input) => {
+      const database = await getDatabase()
+      return archiveProduct(database, input)
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.catalog }),
         queryClient.invalidateQueries({ queryKey: ['outbox'] }),
       ])
     },

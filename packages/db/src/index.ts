@@ -37,6 +37,18 @@ export {
   voidSale,
 } from './repositories/orders.ts'
 export type {
+  ArchiveProductInput,
+  CreateProductInput,
+  ProductWriteResult,
+  UpdateProductInput,
+} from './repositories/products.ts'
+export {
+  archiveProduct,
+  createProduct,
+  isBarcodeTaken,
+  updateProduct,
+} from './repositories/products.ts'
+export type {
   RefundItemInput,
   RefundLineResult,
   RefundSaleInput,

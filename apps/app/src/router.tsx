@@ -3,6 +3,7 @@ import { AppShell } from './components/app-shell'
 import { HistoryPage } from './routes/history'
 import { PlaceholderPage } from './routes/placeholder'
 import { PosPage } from './routes/pos'
+import { ProductsPage } from './routes/products'
 import { SettingsPage } from './routes/settings'
 import { SyncPage } from './routes/sync'
 
@@ -45,12 +46,7 @@ const syncRoute = createRoute({
 const productsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/produk',
-  component: () => (
-    <PlaceholderPage
-      title="Produk"
-      description="Kelola katalog, varian, harga, dan barcode. Masuk di Fase 1–2."
-    />
-  ),
+  component: ProductsPage,
 })
 
 const stockRoute = createRoute({
