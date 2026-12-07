@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Cable, Check, Loader2, Printer, Usb } from 'lucide-react'
+import { Cable, Check, ImagePlus, Loader2, Printer, QrCode, Trash2, Usb } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { formatDateTime } from '../lib/format'
 import {
   connectPrinter,
   kickCashDrawer,
@@ -11,7 +12,8 @@ import {
   testPrint,
   usbApi,
 } from '../lib/printer'
-import { queryKeys, usePrinterConfig } from '../lib/queries'
+import { clearQrisConfig, MAX_QRIS_BYTES, readFileAsDataUrl, saveQrisConfig } from '../lib/qris'
+import { queryKeys, usePrinterConfig, useQrisConfig } from '../lib/queries'
 
 const CONNECTION_LABEL: Record<PrinterConnection, string> = {
   html: 'HTML (semua browser)',
@@ -34,11 +36,14 @@ function errorMessage(error: unknown): string {
 
 export function SettingsPage() {
   const configQuery = usePrinterConfig()
+  const qrisQuery = useQrisConfig()
   const queryClient = useQueryClient()
   const [form, setForm] = useState<PrinterConfig | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [connected, setConnected] = useState<string | null>(null)
+  const [qrisBusy, setQrisBusy] = useState(false)
+  const [qrisNotice, setQrisNotice] = useState<Notice | null>(null)
 
   useEffect(() => {
     if (configQuery.data) setForm(configQuery.data)
@@ -118,6 +123,45 @@ export function SettingsPage() {
       setNotice({ kind: 'error', text: errorMessage(error) })
     } finally {
       setBusy(null)
+    }
+  }
+
+  async function handleQrisFile(file: File | undefined) {
+    if (!file) return
+    setQrisNotice(null)
+    if (!file.type.startsWith('image/')) {
+      setQrisNotice({ kind: 'error', text: 'File harus berupa gambar PNG, JPG, atau WebP.' })
+      return
+    }
+    if (file.size > MAX_QRIS_BYTES) {
+      setQrisNotice({ kind: 'error', text: 'Ukuran gambar maksimal 1,5 MB.' })
+      return
+    }
+
+    setQrisBusy(true)
+    try {
+      const dataUrl = await readFileAsDataUrl(file)
+      await saveQrisConfig(dataUrl)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.qris })
+      setQrisNotice({ kind: 'ok', text: 'Gambar QRIS disimpan di perangkat ini.' })
+    } catch (error) {
+      setQrisNotice({ kind: 'error', text: errorMessage(error) })
+    } finally {
+      setQrisBusy(false)
+    }
+  }
+
+  async function handleQrisRemove() {
+    setQrisBusy(true)
+    setQrisNotice(null)
+    try {
+      await clearQrisConfig()
+      await queryClient.invalidateQueries({ queryKey: queryKeys.qris })
+      setQrisNotice({ kind: 'ok', text: 'Gambar QRIS dihapus.' })
+    } catch (error) {
+      setQrisNotice({ kind: 'error', text: errorMessage(error) })
+    } finally {
+      setQrisBusy(false)
     }
   }
 
@@ -360,6 +404,94 @@ export function SettingsPage() {
           </div>
         </section>
       )}
+
+      <section className="mt-5 rounded-card border border-line bg-surface">
+        <header className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+          <span className="grid size-9 place-items-center rounded-control bg-accent-soft text-accent-strong">
+            <QrCode aria-hidden className="size-4.5" strokeWidth={1.75} />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold">QRIS statis</h2>
+            <p className="text-xs text-muted">Gambar QR merchant untuk pembayaran manual.</p>
+          </div>
+        </header>
+
+        <div className="space-y-4 px-4 py-4">
+          {qrisQuery.isPending ? (
+            <p className="text-sm text-muted">Memuat gambar QRIS…</p>
+          ) : qrisQuery.isError ? (
+            <p className="text-sm text-danger">Gagal memuat gambar QRIS.</p>
+          ) : qrisQuery.data ? (
+            <div className="rounded-control border border-line bg-white px-4 py-4 text-center">
+              <img
+                src={qrisQuery.data.imageDataUrl}
+                alt="QRIS merchant"
+                className="mx-auto max-h-56 w-auto"
+              />
+              <p className="mt-2 text-[11px] text-muted tabular">
+                Diperbarui {formatDateTime(qrisQuery.data.updatedAt)}
+              </p>
+            </div>
+          ) : (
+            <p className="rounded-control border border-dashed border-line-strong px-4 py-8 text-center text-sm text-muted">
+              Belum ada gambar QRIS. Unggah screenshot QR merchant dari aplikasi pembayaran.
+            </p>
+          )}
+
+          <p className="text-xs leading-5 text-muted">
+            Gambar hanya disimpan di perangkat ini dan ditampilkan saat kasir memilih pembayaran
+            QRIS. Konfirmasi pembayaran tetap manual dengan nomor referensi.
+          </p>
+
+          {qrisNotice && (
+            <p
+              role="status"
+              className={
+                qrisNotice.kind === 'ok'
+                  ? 'rounded-control bg-accent-soft px-3 py-2 text-sm text-accent-strong'
+                  : 'rounded-control bg-danger-soft px-3 py-2 text-sm text-danger'
+              }
+            >
+              {qrisNotice.text}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-strong">
+              {qrisBusy ? (
+                <Loader2 aria-hidden className="size-4 animate-spin" strokeWidth={1.75} />
+              ) : (
+                <ImagePlus aria-hidden className="size-4" strokeWidth={1.75} />
+              )}
+              {qrisQuery.data ? 'Ganti gambar' : 'Unggah gambar'}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label="Gambar QRIS"
+                disabled={qrisBusy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  void handleQrisFile(file)
+                }}
+                className="sr-only"
+              />
+            </label>
+            {qrisQuery.data && (
+              <button
+                type="button"
+                onClick={handleQrisRemove}
+                disabled={qrisBusy}
+                className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium text-danger hover:bg-danger-soft disabled:opacity-60"
+              >
+                <Trash2 aria-hidden className="size-4" strokeWidth={1.75} />
+                Hapus
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-faint">PNG, JPG, atau WebP. Maksimal 1,5 MB.</p>
+        </div>
+      </section>
     </div>
   )
 }

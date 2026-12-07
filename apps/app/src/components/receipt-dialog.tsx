@@ -196,11 +196,12 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
 
             <dl className="space-y-1">
               {receipt.payments.map((payment) => (
-                <ReceiptRow
-                  key={payment.id}
-                  label={payment.method}
-                  value={formatRupiah(payment.tendered)}
-                />
+                <div key={payment.id}>
+                  <ReceiptRow label={payment.method} value={formatRupiah(payment.tendered)} />
+                  {payment.reference && (
+                    <p className="text-[10px] text-muted tabular">Ref: {payment.reference}</p>
+                  )}
+                </div>
               ))}
               {receipt.changeDue > 0 && (
                 <ReceiptRow label="Kembalian" value={formatRupiah(receipt.changeDue)} strong />

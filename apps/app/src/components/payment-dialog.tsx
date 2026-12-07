@@ -1,12 +1,12 @@
 import { type CartState, type OrderPricing, uuidv7 } from '@jualinaja/core'
 import { createSale, nextOrderNumber, type SalePaymentInput } from '@jualinaja/db'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CreditCard, Minus, QrCode, Trash2 } from 'lucide-react'
+import { CreditCard, Landmark, Minus, QrCode, Smartphone, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { getDatabase } from '../db'
 import { cn } from '../lib/cn'
 import { formatRupiah } from '../lib/format'
-import { queryKeys } from '../lib/queries'
+import { queryKeys, useQrisConfig } from '../lib/queries'
 import { SESSION } from '../lib/session'
 import { Modal } from './modal'
 import { useShift } from './shift-context'
@@ -19,17 +19,27 @@ interface PaymentDialogProps {
   readonly onCompleted: (orderId: string) => void
 }
 
-type NonCashMethod = 'qris' | 'card'
+type NonCashMethod = 'qris' | 'card' | 'transfer' | 'ewallet'
 
 interface NonCashPayment {
   readonly id: string
   readonly method: NonCashMethod
   readonly amount: string
+  readonly reference: string
 }
 
 const METHOD_LABEL: Record<NonCashMethod, string> = {
   qris: 'QRIS',
   card: 'Kartu',
+  transfer: 'Transfer',
+  ewallet: 'E-wallet',
+}
+
+function methodIcon(method: NonCashMethod) {
+  if (method === 'qris') return QrCode
+  if (method === 'card') return CreditCard
+  if (method === 'transfer') return Landmark
+  return Smartphone
 }
 
 function parseAmount(value: string): number {
@@ -51,6 +61,7 @@ function quickCashOptions(amount: number): number[] {
 
 export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: PaymentDialogProps) {
   const { shift } = useShift()
+  const qrisConfig = useQrisConfig()
   const queryClient = useQueryClient()
   const [cash, setCash] = useState('')
   const [nonCash, setNonCash] = useState<NonCashPayment[]>([])
@@ -72,7 +83,15 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
   const cashTendered = parseAmount(cash)
   const change = due > 0 ? cashTendered - due : 0
   const overpaidNonCash = due < 0
-  const nonCashValid = nonCash.every((payment) => parseAmount(payment.amount) > 0)
+  const nonCashValid = nonCash.every(
+    (payment) =>
+      parseAmount(payment.amount) > 0 &&
+      (payment.method !== 'qris' || payment.reference.trim().length > 0),
+  )
+  const invalidNonCashAmount = nonCash.some((payment) => parseAmount(payment.amount) <= 0)
+  const missingQrisReference = nonCash.some(
+    (payment) => payment.method === 'qris' && payment.reference.trim().length === 0,
+  )
   const cashReady = due === 0 || cashTendered >= due
   const canSubmit = shift !== null && !overpaidNonCash && nonCashValid && cashReady
   const options = useMemo(() => quickCashOptions(Math.max(0, due)), [due])
@@ -80,12 +99,22 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
   function addNonCash(method: NonCashMethod) {
     const remaining = pricing.total - nonCashTotal
     if (remaining <= 0) return
-    setNonCash((previous) => [...previous, { id: uuidv7(), method, amount: String(remaining) }])
+    if (method === 'qris' && nonCash.some((payment) => payment.method === 'qris')) return
+    setNonCash((previous) => [
+      ...previous,
+      { id: uuidv7(), method, amount: String(remaining), reference: '' },
+    ])
   }
 
   function updateNonCash(id: string, amount: string) {
     setNonCash((previous) =>
       previous.map((payment) => (payment.id === id ? { ...payment, amount } : payment)),
+    )
+  }
+
+  function updateReference(id: string, reference: string) {
+    setNonCash((previous) =>
+      previous.map((payment) => (payment.id === id ? { ...payment, reference } : payment)),
     )
   }
 
@@ -107,6 +136,7 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
         method: payment.method,
         amount: parseAmount(payment.amount),
         tendered: parseAmount(payment.amount),
+        providerRef: payment.reference.trim() || null,
       }))
       if (due > 0) {
         paymentInputs.push({ method: 'cash', amount: due, tendered: cashTendered })
@@ -209,57 +239,93 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
         )}
 
         {nonCash.length > 0 && (
-          <ul className="space-y-2">
-            {nonCash.map((payment) => (
-              <li key={payment.id} className="flex items-center gap-2">
-                <span className="inline-flex w-14 shrink-0 items-center gap-1.5 text-sm text-muted">
-                  {payment.method === 'qris' ? (
-                    <QrCode aria-hidden className="size-4" strokeWidth={1.75} />
-                  ) : (
-                    <CreditCard aria-hidden className="size-4" strokeWidth={1.75} />
-                  )}
-                  {METHOD_LABEL[payment.method]}
-                </span>
-                <input
-                  value={payment.amount}
-                  onChange={(event) => updateNonCash(payment.id, event.target.value)}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  aria-label={`Nominal ${METHOD_LABEL[payment.method]}`}
-                  className="h-10 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-sm font-medium tabular focus:border-accent focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => removeNonCash(payment.id)}
-                  aria-label={`Hapus ${METHOD_LABEL[payment.method]}`}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-danger-soft hover:text-danger"
-                >
-                  <Trash2 aria-hidden className="size-4" strokeWidth={1.75} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-2">
+            {nonCash.some((payment) => payment.method === 'qris') && (
+              <div className="rounded-card border border-line bg-white px-3 py-3 text-center">
+                {qrisConfig.data ? (
+                  <img
+                    src={qrisConfig.data.imageDataUrl}
+                    alt="QRIS merchant"
+                    className="mx-auto max-h-52 w-auto"
+                  />
+                ) : (
+                  <p className="text-xs leading-5 text-muted">
+                    Gambar QRIS belum diatur. Unggah di Pengaturan, atau tunjukkan QR merchant
+                    manual.
+                  </p>
+                )}
+                <p className="mt-2 text-[11px] text-muted">
+                  Scan QR, lalu masukkan nomor referensi pembayaran.
+                </p>
+              </div>
+            )}
+            <ul className="space-y-2">
+              {nonCash.map((payment) => {
+                const Icon = methodIcon(payment.method)
+                return (
+                  <li
+                    key={payment.id}
+                    className="rounded-control border border-line bg-surface px-3 py-2.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex w-20 shrink-0 items-center gap-1.5 text-sm text-muted">
+                        <Icon aria-hidden className="size-4" strokeWidth={1.75} />
+                        {METHOD_LABEL[payment.method]}
+                      </span>
+                      <input
+                        value={payment.amount}
+                        onChange={(event) => updateNonCash(payment.id, event.target.value)}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        aria-label={`Nominal ${METHOD_LABEL[payment.method]}`}
+                        className="h-10 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-sm font-medium tabular focus:border-accent focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeNonCash(payment.id)}
+                        aria-label={`Hapus ${METHOD_LABEL[payment.method]}`}
+                        className="flex size-10 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                      >
+                        <Trash2 aria-hidden className="size-4" strokeWidth={1.75} />
+                      </button>
+                    </div>
+                    <input
+                      value={payment.reference}
+                      onChange={(event) => updateReference(payment.id, event.target.value)}
+                      autoComplete="off"
+                      aria-label={`Referensi ${METHOD_LABEL[payment.method]}`}
+                      placeholder={
+                        payment.method === 'qris'
+                          ? 'No. referensi QRIS (wajib)'
+                          : 'No. referensi (opsional)'
+                      }
+                      className="mt-2 h-9 w-full rounded-control border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+                    />
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={due <= 0}
-            onClick={() => addNonCash('qris')}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium transition-colors hover:border-line-strong hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <QrCode aria-hidden className="size-4" strokeWidth={1.75} />
-            QRIS
-          </button>
-          <button
-            type="button"
-            disabled={due <= 0}
-            onClick={() => addNonCash('card')}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium transition-colors hover:border-line-strong hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CreditCard aria-hidden className="size-4" strokeWidth={1.75} />
-            Kartu
-          </button>
+          {(['qris', 'card', 'transfer', 'ewallet'] as const).map((method) => {
+            const Icon = methodIcon(method)
+            const alreadyAdded =
+              method === 'qris' && nonCash.some((payment) => payment.method === 'qris')
+            return (
+              <button
+                key={method}
+                type="button"
+                disabled={due <= 0 || alreadyAdded}
+                onClick={() => addNonCash(method)}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-control border border-line bg-surface text-sm font-medium transition-colors hover:border-line-strong hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Icon aria-hidden className="size-4" strokeWidth={1.75} />
+                {METHOD_LABEL[method]}
+              </button>
+            )
+          })}
         </div>
 
         {due > 0 ? (
@@ -346,9 +412,15 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
           </p>
         )}
 
-        {!nonCashValid && (
+        {invalidNonCashAmount && (
           <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-xs text-danger">
             Nominal pembayaran non-tunai harus lebih dari nol.
+          </p>
+        )}
+
+        {missingQrisReference && (
+          <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-xs text-danger">
+            Isi nomor referensi QRIS setelah pembayaran dikonfirmasi di aplikasi pembayaran.
           </p>
         )}
 

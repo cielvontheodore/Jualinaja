@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDatabase } from '../db'
 import type { PrinterConfig } from './printer'
 import { loadPrinterConfig } from './printer'
+import { loadQrisConfig, type QrisConfig } from './qris'
 import { SESSION } from './session'
 
 export const queryKeys = {
@@ -24,12 +25,20 @@ export const queryKeys = {
   order: (id: string) => ['order', id] as const,
   catalog: ['catalog', SESSION.outletId] as const,
   printer: ['printer', SESSION.deviceId] as const,
+  qris: ['qris', SESSION.outletId] as const,
 }
 
 export function usePrinterConfig() {
   return useQuery<PrinterConfig>({
     queryKey: queryKeys.printer,
     queryFn: loadPrinterConfig,
+  })
+}
+
+export function useQrisConfig() {
+  return useQuery<QrisConfig | null>({
+    queryKey: queryKeys.qris,
+    queryFn: loadQrisConfig,
   })
 }
 

@@ -60,6 +60,7 @@ export function toReceiptDocument(order: OrderDetail): ReceiptDocument {
       id: payment.id,
       method: METHOD_LABEL[payment.method] ?? payment.method,
       tendered: payment.tendered,
+      reference: payment.providerRef,
     })),
     changeDue: order.changeDue,
     status: receiptStatus(order),

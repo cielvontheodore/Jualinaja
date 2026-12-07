@@ -482,6 +482,7 @@ export interface OrderDetailPayment {
   readonly amount: number
   readonly tendered: number
   readonly change: number
+  readonly providerRef: string | null
 }
 
 export interface OrderDetail {
@@ -556,6 +557,7 @@ export async function getOrderDetail(
       amount: payments.amount,
       tendered: payments.tendered,
       change: payments.change,
+      providerRef: payments.providerRef,
     })
     .from(payments)
     .where(eq(payments.orderId, orderId))
