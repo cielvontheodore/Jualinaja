@@ -17,6 +17,9 @@ interface CartPanelProps {
   readonly onChange: (cart: CartState) => void
   readonly onPay: () => void
   readonly onHold: () => void
+  readonly onEditLineDiscount: (key: string) => void
+  readonly onEditLineNote: (key: string) => void
+  readonly onEditOrderDiscount: () => void
   readonly onAfterPay?: () => void
 }
 
@@ -27,6 +30,9 @@ export function CartPanel({
   onChange,
   onPay,
   onHold,
+  onEditLineDiscount,
+  onEditLineNote,
+  onEditOrderDiscount,
   onAfterPay,
 }: CartPanelProps) {
   const itemCount = cartItemCount(cart)
@@ -88,6 +94,16 @@ export function CartPanel({
                       <p className="text-xs text-muted tabular">
                         {formatRupiah(line.unitPrice)} · {line.unit}
                       </p>
+                      {line.note && (
+                        <p className="mt-0.5 text-[11px] leading-4 text-muted">
+                          Catatan: {line.note}
+                        </p>
+                      )}
+                      {line.discount && (
+                        <p className="text-[11px] font-medium text-accent-strong tabular">
+                          Diskon −{formatRupiah(priced?.lineDiscount ?? 0)}
+                        </p>
+                      )}
                     </div>
                     <p className="shrink-0 text-sm font-medium tabular">
                       {formatRupiah(priced?.lineTotal ?? line.unitPrice * line.qty)}
@@ -113,13 +129,29 @@ export function CartPanel({
                         <Plus aria-hidden className="size-4" strokeWidth={1.75} />
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onChange(removeLine(cart, line.key))}
-                      className="rounded-control px-2 py-1 text-xs text-faint transition-colors hover:text-danger"
-                    >
-                      Hapus
-                    </button>
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onEditLineDiscount(line.key)}
+                        className="rounded-control px-2 py-1 text-xs text-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                      >
+                        Diskon
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onEditLineNote(line.key)}
+                        className="rounded-control px-2 py-1 text-xs text-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                      >
+                        Catatan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChange(removeLine(cart, line.key))}
+                        className="rounded-control px-2 py-1 text-xs text-faint transition-colors hover:text-danger"
+                      >
+                        Hapus
+                      </button>
+                    </div>
                   </div>
                 </li>
               )
@@ -132,7 +164,32 @@ export function CartPanel({
         <dl className="space-y-1.5 text-sm">
           <div className="flex items-center justify-between">
             <dt className="text-muted">Subtotal</dt>
-            <dd className="tabular">{formatRupiah(pricing.netSubtotal)}</dd>
+            <dd className="tabular">{formatRupiah(pricing.grossSubtotal)}</dd>
+          </div>
+          {pricing.itemDiscountTotal > 0 && (
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">Diskon item</dt>
+              <dd className="text-accent-strong tabular">
+                −{formatRupiah(pricing.itemDiscountTotal)}
+              </dd>
+            </div>
+          )}
+          <div className="flex items-center justify-between">
+            <dt className="text-muted">Diskon pesanan</dt>
+            <dd className="flex items-center gap-2">
+              {pricing.orderDiscountTotal > 0 && (
+                <span className="text-accent-strong tabular">
+                  −{formatRupiah(pricing.orderDiscountTotal)}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={onEditOrderDiscount}
+                className="text-xs font-medium text-accent-strong hover:underline"
+              >
+                {pricing.orderDiscountTotal > 0 ? 'Ubah' : 'Tambah'}
+              </button>
+            </dd>
           </div>
           <div className="flex items-center justify-between">
             <dt className="text-muted">Pajak</dt>
@@ -170,7 +227,7 @@ export function CartPanel({
           )}
         </button>
 
-        <p className="mt-2 text-center text-[11px] text-faint">Tunai · pembayaran lain menyusul</p>
+        <p className="mt-2 text-center text-[11px] text-faint">Tunai · QRIS · Kartu</p>
       </div>
     </div>
   )

@@ -4,6 +4,8 @@ import {
   cartItemCount,
   emptyCart,
   priceCart,
+  setOrderDiscount,
+  updateLine,
   uuidv7,
 } from '@jualinaja/core'
 import {
@@ -17,7 +19,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Inbox, Search, ShoppingBag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { CartPanel } from '../components/cart-panel'
+import { DiscountDialog } from '../components/discount-dialog'
 import { Modal } from '../components/modal'
+import { NoteDialog } from '../components/note-dialog'
 import { PaymentDialog } from '../components/payment-dialog'
 import { ReceiptDialog } from '../components/receipt-dialog'
 import { useShift } from '../components/shift-context'
@@ -40,6 +44,10 @@ export function PosPage() {
   const [heldCarts, setHeldCarts] = useState<HeldCart[]>(loadHeldCarts)
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
+  const [discountTarget, setDiscountTarget] = useState<
+    { readonly scope: 'line'; readonly key: string } | { readonly scope: 'order' } | null
+  >(null)
+  const [noteKey, setNoteKey] = useState<string | null>(null)
   const { shift, openShiftDialog } = useShift()
 
   useEffect(() => {
@@ -104,6 +112,43 @@ export function PosPage() {
     addProduct(product)
   }
 
+  function scanLookup(raw: string): { product: CatalogProduct; variant?: CatalogVariant } | null {
+    const needle = raw.trim().toLowerCase()
+    if (needle.length === 0) return null
+
+    for (const product of products) {
+      const variant = product.variants.find((item) => item.barcode?.toLowerCase() === needle)
+      if (variant) return { product, variant }
+    }
+
+    for (const product of products) {
+      if (product.barcode?.toLowerCase() === needle) return { product }
+    }
+
+    for (const product of products) {
+      if (product.sku?.toLowerCase() === needle) return { product }
+    }
+
+    const byName = products.find((product) => product.name.toLowerCase() === needle)
+    if (byName) return { product: byName }
+    const [onlyProduct] = visibleProducts
+    if (visibleProducts.length === 1 && onlyProduct) return { product: onlyProduct }
+    return null
+  }
+
+  function handleScanSubmit() {
+    const match = scanLookup(query)
+    if (!match) return
+    if (match.variant) {
+      addProduct(match.product, match.variant)
+    } else if (match.product.variants.length > 0) {
+      setVariantProduct(match.product)
+    } else {
+      addProduct(match.product)
+    }
+    setQuery('')
+  }
+
   function chooseVariant(product: CatalogProduct, variant: CatalogVariant) {
     addProduct(product, variant)
     setVariantProduct(null)
@@ -160,6 +205,36 @@ export function PosPage() {
     setHeldCarts((previous) => previous.filter((item) => item.id !== id))
   }
 
+  const discountLine =
+    discountTarget?.scope === 'line'
+      ? cart.lines.find((line) => line.key === discountTarget.key)
+      : undefined
+  const noteLine = noteKey ? cart.lines.find((line) => line.key === noteKey) : undefined
+
+  function applyDiscount(discount: Parameters<typeof setOrderDiscount>[1]) {
+    if (!discountTarget) return
+    if (discountTarget.scope === 'order') {
+      setCart((previous) => setOrderDiscount(previous, discount))
+      return
+    }
+    const key = discountTarget.key
+    setCart((previous) =>
+      previous.lines.some((line) => line.key === key)
+        ? updateLine(previous, key, { discount })
+        : previous,
+    )
+  }
+
+  function saveNote(note: string | undefined) {
+    if (!noteKey) return
+    const key = noteKey
+    setCart((previous) =>
+      previous.lines.some((line) => line.key === key)
+        ? updateLine(previous, key, { note })
+        : previous,
+    )
+  }
+
   const categoryOptions: CatalogCategory[] = categories
 
   return (
@@ -177,7 +252,13 @@ export function PosPage() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return
+                event.preventDefault()
+                handleScanSubmit()
+              }}
               placeholder="Cari produk atau scan barcode"
+              enterKeyHint="done"
               className="h-11 w-full rounded-control border border-line bg-surface pl-9 pr-3 text-sm placeholder:text-faint focus:border-accent focus:outline-none"
             />
           </label>
@@ -324,6 +405,9 @@ export function PosPage() {
           onChange={setCart}
           onPay={handlePay}
           onHold={holdCurrentCart}
+          onEditLineDiscount={(key) => setDiscountTarget({ scope: 'line', key })}
+          onEditLineNote={setNoteKey}
+          onEditOrderDiscount={() => setDiscountTarget({ scope: 'order' })}
         />
       </aside>
 
@@ -358,6 +442,9 @@ export function PosPage() {
             onChange={setCart}
             onPay={handlePay}
             onHold={holdCurrentCart}
+            onEditLineDiscount={(key) => setDiscountTarget({ scope: 'line', key })}
+            onEditLineNote={setNoteKey}
+            onEditOrderDiscount={() => setDiscountTarget({ scope: 'order' })}
             onAfterPay={() => setCartOpen(false)}
           />
         </div>
@@ -467,6 +554,42 @@ export function PosPage() {
       />
 
       <ReceiptDialog orderId={receiptOrderId} onClose={() => setReceiptOrderId(null)} />
+
+      <DiscountDialog
+        open={discountTarget !== null}
+        onClose={() => setDiscountTarget(null)}
+        title={
+          discountTarget?.scope === 'line' && discountLine
+            ? `Diskon ${discountLine.name}`
+            : 'Diskon pesanan'
+        }
+        description={
+          discountTarget?.scope === 'line'
+            ? 'Diskon untuk baris ini saja.'
+            : 'Diskon untuk seluruh pesanan.'
+        }
+        base={
+          discountTarget?.scope === 'line' && discountLine
+            ? discountLine.unitPrice * discountLine.qty
+            : pricing.netSubtotal
+        }
+        current={
+          discountTarget?.scope === 'line'
+            ? discountLine?.discount
+            : discountTarget?.scope === 'order'
+              ? cart.orderDiscount
+              : undefined
+        }
+        onApply={applyDiscount}
+      />
+
+      <NoteDialog
+        open={noteKey !== null}
+        onClose={() => setNoteKey(null)}
+        title={noteLine ? `Catatan ${noteLine.name}` : 'Catatan item'}
+        initial={noteLine?.note}
+        onSave={saveNote}
+      />
     </div>
   )
 }

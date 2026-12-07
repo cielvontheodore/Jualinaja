@@ -1,5 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { BarChart3, Boxes, History, Package, Receipt, Settings, Store, WifiOff } from 'lucide-react'
+import {
+  BarChart3,
+  Boxes,
+  CloudOff,
+  History,
+  Package,
+  Receipt,
+  Settings,
+  Store,
+  WifiOff,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useOutboxCount } from '../lib/queries'
 import { SESSION } from '../lib/session'
@@ -8,6 +18,7 @@ import { ShiftStatus } from './shift-context'
 const navItems = [
   { to: '/', label: 'Kasir', icon: Receipt },
   { to: '/riwayat', label: 'Riwayat', icon: History },
+  { to: '/sinkronisasi', label: 'Sinkron', icon: CloudOff },
   { to: '/produk', label: 'Produk', icon: Package },
   { to: '/stok', label: 'Stok', icon: Boxes },
   { to: '/laporan', label: 'Laporan', icon: BarChart3 },
@@ -85,13 +96,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-7 border-t border-line bg-surface md:hidden"
       >
         {navItems.map((item) => (
           <Link
             key={item.to}
             to={item.to}
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px]"
+            className="flex flex-col items-center gap-1 py-2.5 text-[10px]"
             inactiveProps={{ className: 'text-muted' }}
             activeProps={{ className: 'text-accent-strong' }}
           >

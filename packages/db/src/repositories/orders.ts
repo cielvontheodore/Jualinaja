@@ -60,6 +60,19 @@ export interface CreateSaleResult {
   readonly changeDue: number
 }
 
+export interface VoidSaleInput {
+  readonly orderId: string
+  readonly userId: string
+  readonly reason?: string
+  readonly now?: number
+}
+
+export interface VoidSaleResult {
+  readonly orderId: string
+  readonly number: string
+  readonly restoredItems: number
+}
+
 /**
  * Tulis penjualan lengkap dalam satu transaksi: order, item, payment,
  * pergerakan stok, saldo stok, dan outbox. Semua append-only.
@@ -220,6 +233,114 @@ export async function createSale(
   return { orderId: input.id, changeDue: summary.change }
 }
 
+/**
+ * Batalkan penjualan selesai: status menjadi voided, stok dikembalikan lewat
+ * stock_movements, dan perubahan dicatat ke outbox. Tidak menghapus baris.
+ */
+export async function voidSale(database: Database, input: VoidSaleInput): Promise<VoidSaleResult> {
+  const now = input.now ?? Date.now()
+
+  const result = await database.transaction(async (tx) => {
+    const [order] = await tx.orm.select().from(orders).where(eq(orders.id, input.orderId)).limit(1)
+
+    if (!order) throw new Error('Sale not found')
+    if (order.status !== 'completed' && order.status !== 'paid') {
+      throw new Error('Only completed sales can be voided')
+    }
+
+    const items = await tx.orm
+      .select({
+        id: orderItems.id,
+        productId: orderItems.productId,
+        variantId: orderItems.variantId,
+        qty: orderItems.qty,
+        unitCost: orderItems.unitCost,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id))
+
+    for (const item of items) {
+      if (!item.productId) throw new Error('Order item has no product')
+      const variantKey = item.variantId ?? ''
+      await tx.orm
+        .insert(stockLevels)
+        .values([
+          {
+            id: uuidv7(now),
+            outletId: order.outletId,
+            productId: item.productId,
+            ...(item.variantId ? { variantId: item.variantId } : {}),
+            variantKey,
+            qty: item.qty,
+            updatedAt: now,
+          },
+        ])
+        .onConflictDoUpdate({
+          target: [stockLevels.outletId, stockLevels.productId, stockLevels.variantKey],
+          set: {
+            qty: sql`${stockLevels.qty} + ${item.qty}`,
+            updatedAt: now,
+          },
+        })
+
+      await tx.orm.insert(stockMovements).values([
+        {
+          id: uuidv7(now),
+          businessId: order.businessId,
+          outletId: order.outletId,
+          productId: item.productId,
+          ...(item.variantId ? { variantId: item.variantId } : {}),
+          qtyDelta: item.qty,
+          type: 'refund',
+          referenceType: 'order',
+          referenceId: order.id,
+          unitCost: item.unitCost ?? 0,
+          note: input.reason?.trim() || 'Void transaksi',
+          createdBy: input.userId,
+          createdAt: now,
+        },
+      ])
+    }
+
+    await tx.orm
+      .update(orders)
+      .set({ status: 'voided', version: order.version + 1 })
+      .where(eq(orders.id, order.id))
+
+    await tx.orm.insert(outbox).values({
+      id: uuidv7(now),
+      mutationId: `void-${order.id}`,
+      type: 'sale.void',
+      payload: {
+        orderId: order.id,
+        number: order.number,
+        reason: input.reason?.trim() || null,
+        voidedBy: input.userId,
+        voidedAt: now,
+        items: items.map((item) => ({
+          orderItemId: item.id,
+          productId: item.productId,
+          variantId: item.variantId,
+          qty: item.qty,
+        })),
+      },
+      status: 'pending',
+      attempts: 0,
+      lastError: null,
+      nextRetryAt: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    return { orderId: order.id, number: order.number, restoredItems: items.length }
+  })
+
+  database.events.emit('orders.changed')
+  database.events.emit('outbox.changed')
+
+  return result
+}
+
 export interface RecentOrder {
   readonly id: string
   readonly number: string
@@ -303,6 +424,7 @@ export interface OrderDetailItem {
   readonly qty: number
   readonly unitPrice: number
   readonly discountAmount: number
+  readonly lineSubtotal: number
   readonly lineTotal: number
   readonly note: string | null
 }
@@ -371,6 +493,7 @@ export async function getOrderDetail(
       qty: orderItems.qty,
       unitPrice: orderItems.unitPrice,
       discountAmount: orderItems.discountAmount,
+      lineSubtotal: orderItems.lineSubtotal,
       lineTotal: orderItems.lineTotal,
       note: orderItems.note,
     })

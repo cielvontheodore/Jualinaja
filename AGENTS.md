@@ -6,7 +6,7 @@ Panduan untuk agent dan kontributor. Baca ini sebelum mengubah kode.
 
 F1 (domain core + database lokal) selesai: `packages/core` mencakup uang, pajak, keranjang, state machine order, split tender, shift, UUIDv7, dan nomor order. `packages/db` punya skema SQLite, migrasi, driver Node (`node:sqlite`) dan web (sqlite-wasm + OPFS + Web Locks), repository katalog/order/shift, event bus, dan seed 20 produk. `packages/sync` punya kontrak command dan outbox dengan backoff.
 
-F2 (POS inti) berjalan: POS membaca katalog lokal, memilih varian, membuka/menutup shift, mencatat kas masuk/keluar, menerima tunai dan split tender manual (QRIS/kartu), menahan/melanjutkan pesanan, mencetak struk HTML, dan menampilkan riwayat. Belum ada diskon/void/refund, sync jaringan, backend penuh, atau printer thermal.
+F2 (POS inti) berjalan: POS membaca katalog lokal, memilih varian, menerima scan barcode HID, membuka/menutup shift, mencatat kas masuk/keluar, menerima tunai dan split tender manual (QRIS/kartu), memberi diskon item/pesanan dan catatan, memvoid transaksi beserta pengembalian stok, menahan/melanjutkan pesanan, mencetak struk HTML 80mm, menampilkan riwayat, dan memperlihatkan antrean outbox. Belum ada refund terpisah, sync jaringan, backend penuh, atau printer thermal. Modifier ditunda ke v1.1.
 
 ## Perintah
 

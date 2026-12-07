@@ -15,4 +15,5 @@ export const SESSION = {
   outletAddress: 'Jl. Melati No. 12',
   cashierName: 'Rina',
   roundingTo: 100,
+  demoPin: '1234',
 } as const

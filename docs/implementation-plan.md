@@ -124,6 +124,8 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Deliverable**: build web yang bisa dipakai di toko percobaan (dogfood) tanpa server.
 
+**Status F2 (web/PWA)**: grid produk, pencarian, kategori, varian, scan barcode HID (Enter), keranjang, diskon item/pesanan, catatan, hold/recall, tunai + split tender manual, struk HTML 80mm, riwayat, void dengan pengembalian stok, shift + kas masuk/keluar, dan halaman antrean sync sudah ada. Modifier ditunda ke v1.1; PIN approval masih mock; refund terpisah dan sync jaringan belum. Cetak struk baru diverifikasi di Chromium (PDF 80mm); Firefox dan printer thermal asli masuk F3.
+
 **Exit criteria (G1)**: 50 transaksi berturut-turut tanpa kehilangan data; reload tidak menghilangkan transaksi; cetak HTML berhasil di Chrome & Firefox; shift menutup dengan kas benar.
 
 **Catatan**: ini titik di mana aplikasi **sudah berguna** meski belum ada backend. Prioritaskan stabilitas.

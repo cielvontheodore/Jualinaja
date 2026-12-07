@@ -12,7 +12,9 @@ import { SESSION } from './session'
 
 export const queryKeys = {
   shift: ['shift', SESSION.deviceId] as const,
-  outbox: ['outbox', SESSION.businessId] as const,
+  outbox: ['outbox'] as const,
+  outboxEntries: (limit: number) => ['outbox', 'entries', limit] as const,
+  outboxSummary: ['outbox', 'summary'] as const,
   orders: ['orders', SESSION.outletId] as const,
   order: (id: string) => ['order', id] as const,
   catalog: ['catalog', SESSION.outletId] as const,
@@ -37,6 +39,52 @@ export function useOutboxCount() {
         "SELECT count(*) AS count FROM outbox WHERE status IN ('pending', 'retry', 'in_flight')",
       )
       return rows[0]?.count ?? 0
+    },
+  })
+}
+
+export interface OutboxRow {
+  readonly id: string
+  readonly type: string
+  readonly status: string
+  readonly attempts: number
+  readonly lastError: string | null
+  readonly createdAt: number
+}
+
+export function useOutboxEntries(limit = 50) {
+  return useQuery<OutboxRow[]>({
+    queryKey: queryKeys.outboxEntries(limit),
+    queryFn: async () => {
+      const database = await getDatabase()
+      const rows = await database.driver.all<{
+        id: string
+        type: string
+        status: string
+        attempts: number
+        lastError: string | null
+        createdAt: number
+      }>(
+        `SELECT id, type, status, attempts, last_error AS lastError, created_at AS createdAt
+         FROM outbox
+         ORDER BY created_at DESC
+         LIMIT ?`,
+        [limit],
+      )
+      return rows
+    },
+  })
+}
+
+export function useOutboxSummary() {
+  return useQuery<Record<string, number>>({
+    queryKey: queryKeys.outboxSummary,
+    queryFn: async () => {
+      const database = await getDatabase()
+      const rows = await database.driver.all<{ status: string; count: number }>(
+        'SELECT status, count(*) AS count FROM outbox GROUP BY status',
+      )
+      return Object.fromEntries(rows.map((row) => [row.status, row.count]))
     },
   })
 }

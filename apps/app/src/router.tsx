@@ -3,6 +3,7 @@ import { AppShell } from './components/app-shell'
 import { HistoryPage } from './routes/history'
 import { PlaceholderPage } from './routes/placeholder'
 import { PosPage } from './routes/pos'
+import { SyncPage } from './routes/sync'
 
 function RootLayout() {
   return (
@@ -32,6 +33,12 @@ const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/riwayat',
   component: HistoryPage,
+})
+
+const syncRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sinkronisasi',
+  component: SyncPage,
 })
 
 const productsRoute = createRoute({
@@ -81,6 +88,7 @@ const settingsRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   posRoute,
   historyRoute,
+  syncRoute,
   productsRoute,
   stockRoute,
   reportsRoute,

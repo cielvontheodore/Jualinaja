@@ -25,12 +25,15 @@ export type {
   RecentOrder,
   SaleItemInput,
   SalePaymentInput,
+  VoidSaleInput,
+  VoidSaleResult,
 } from './repositories/orders.ts'
 export {
   createSale,
   getOrderDetail,
   listRecentOrders,
   nextOrderNumber,
+  voidSale,
 } from './repositories/orders.ts'
 export type {
   ActiveShift,

@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F2 — POS inti (dogfood)**. Jual tunai dan split tender manual (QRIS/kartu), shift dengan kas masuk/keluar, tahan/lanjutkan pesanan, struk HTML, serta riwayat transaksi berjalan offline di SQLite/OPFS. Sync jaringan, diskon/void, refund, dan printer thermal belum ada. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F2 — POS inti (dogfood)**. Jual tunai dan split tender manual (QRIS/kartu), diskon item/pesanan, catatan item, void transaksi dengan pengembalian stok, shift dengan kas masuk/keluar, tahan/lanjutkan pesanan, struk HTML, riwayat transaksi, dan halaman antrean sync berjalan offline di SQLite/OPFS. Sync jaringan, refund, dan printer thermal belum ada. Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 

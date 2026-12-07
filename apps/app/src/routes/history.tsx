@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ReceiptText } from 'lucide-react'
 import { useState } from 'react'
 import { ReceiptDialog } from '../components/receipt-dialog'
+import { VoidDialog, type VoidTarget } from '../components/void-dialog'
 import { formatDateTime, formatRupiah } from '../lib/format'
 import { useRecentOrders } from '../lib/queries'
 
@@ -17,6 +18,7 @@ const STATUS_LABEL: Record<string, string> = {
 export function HistoryPage() {
   const orders = useRecentOrders()
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
+  const [voidOrder, setVoidOrder] = useState<VoidTarget | null>(null)
 
   return (
     <div className="px-4 py-5 md:px-6">
@@ -48,6 +50,7 @@ export function HistoryPage() {
                 <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Waktu</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
                 <th className="px-4 py-2.5 text-right font-medium">Total</th>
+                <th className="px-4 py-2.5 text-right font-medium">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -58,7 +61,15 @@ export function HistoryPage() {
                   onClick={() => setReceiptOrderId(order.id)}
                 >
                   <td className="px-4 py-3">
-                    <span className="font-medium tabular">{order.number}</span>
+                    <span
+                      className={
+                        order.status === 'voided'
+                          ? 'font-medium text-muted line-through tabular'
+                          : 'font-medium tabular'
+                      }
+                    >
+                      {order.number}
+                    </span>
                     <span className="mt-0.5 block text-xs text-muted sm:hidden tabular">
                       {formatDateTime(order.clientCreatedAt)}
                     </span>
@@ -67,13 +78,41 @@ export function HistoryPage() {
                     {formatDateTime(order.clientCreatedAt)}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <span
+                      className={
+                        order.status === 'voided'
+                          ? 'inline-flex items-center gap-1.5 text-xs text-danger'
+                          : 'inline-flex items-center gap-1.5 text-xs text-muted'
+                      }
+                    >
                       <ReceiptText aria-hidden className="size-3.5" strokeWidth={1.75} />
                       {STATUS_LABEL[order.status] ?? order.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right font-medium tabular">
+                  <td
+                    className={
+                      order.status === 'voided'
+                        ? 'px-4 py-3 text-right font-medium text-muted line-through tabular'
+                        : 'px-4 py-3 text-right font-medium tabular'
+                    }
+                  >
                     {formatRupiah(order.total)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {order.status === 'completed' || order.status === 'paid' ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setVoidOrder(order)
+                        }}
+                        className="rounded-control px-2 py-1 text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
+                      >
+                        Void
+                      </button>
+                    ) : (
+                      <span className="text-xs text-faint">—</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -94,6 +133,7 @@ export function HistoryPage() {
       )}
 
       <ReceiptDialog orderId={receiptOrderId} onClose={() => setReceiptOrderId(null)} />
+      <VoidDialog order={voidOrder} onClose={() => setVoidOrder(null)} />
     </div>
   )
 }
