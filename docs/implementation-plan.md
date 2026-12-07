@@ -156,7 +156,9 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Status F3.3**: refund parsial per item sudah ada — tabel `refunds`/`refund_items`, stok kembali lewat `stock_movements`, kas shift dikurangi untuk refund tunai, outbox `sale.refund`, dan transaksi yang sudah direfund tidak bisa di-void.
 
-**Status F3.4**: QRIS statis bisa diunggah di `/pengaturan` dan tampil di dialog pembayaran; nomor referensi wajib untuk QRIS dan ikut tercetak di struk. Split tender sekarang mendukung QRIS, kartu, transfer, dan e-wallet. Kamera dan struk digital belum.
+**Status F3.4**: QRIS statis bisa diunggah di `/pengaturan` dan tampil di dialog pembayaran; nomor referensi wajib untuk QRIS dan ikut tercetak di struk. Split tender mendukung QRIS, kartu, transfer, dan e-wallet.
+
+**Status F3.5**: scan kamera memakai `@zxing/browser` yang dimuat lazy, dengan fallback input barcode manual; struk digital punya tautan WhatsApp (teks 58 mm) dan tombol Simpan PDF lewat dialog cetak browser. Seluruh lingkup web F3 sudah ada; verifikasi printer fisik dan 100 skenario uang untuk gerbang G2 belum dijalankan.
 
 **Risiko**: WebUSB tidak tersedia di Safari/Firefox → dokumentasikan, sediakan HTML print; desktop Tauri menutup celah di F7.
 

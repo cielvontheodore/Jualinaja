@@ -16,8 +16,9 @@ import {
   listProducts,
 } from '@jualinaja/db'
 import { useQuery } from '@tanstack/react-query'
-import { Inbox, Search, ShoppingBag } from 'lucide-react'
+import { Inbox, ScanBarcode, Search, ShoppingBag } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { CameraScanner } from '../components/camera-scanner'
 import { CartPanel } from '../components/cart-panel'
 import { DiscountDialog } from '../components/discount-dialog'
 import { Modal } from '../components/modal'
@@ -37,6 +38,8 @@ const ALL_CATEGORIES = 'all'
 export function PosPage() {
   const [cart, setCart] = useState<CartState>(emptyCart)
   const [query, setQuery] = useState('')
+  const [scanNotice, setScanNotice] = useState<string | null>(null)
+  const [scannerOpen, setScannerOpen] = useState(false)
   const [categoryId, setCategoryId] = useState<string>(ALL_CATEGORIES)
   const [variantProduct, setVariantProduct] = useState<CatalogProduct | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
@@ -136,9 +139,9 @@ export function PosPage() {
     return null
   }
 
-  function handleScanSubmit() {
-    const match = scanLookup(query)
-    if (!match) return
+  function applyScan(raw: string): boolean {
+    const match = scanLookup(raw)
+    if (!match) return false
     if (match.variant) {
       addProduct(match.product, match.variant)
     } else if (match.product.variants.length > 0) {
@@ -147,6 +150,26 @@ export function PosPage() {
       addProduct(match.product)
     }
     setQuery('')
+    return true
+  }
+
+  function handleScanSubmit() {
+    if (applyScan(query)) {
+      setScanNotice(null)
+      return
+    }
+    if (query.trim().length > 0) {
+      setScanNotice(`"${query.trim()}" tidak cocok dengan produk mana pun.`)
+    }
+  }
+
+  function handleCameraDetected(barcode: string) {
+    setScannerOpen(false)
+    if (applyScan(barcode)) {
+      setScanNotice(null)
+      return
+    }
+    setScanNotice(`Barcode ${barcode} tidak ditemukan.`)
   }
 
   function chooseVariant(product: CatalogProduct, variant: CatalogVariant) {
@@ -241,27 +264,41 @@ export function PosPage() {
     <div className="grid min-h-[calc(100dvh-3.5rem)] pb-24 lg:grid-cols-[minmax(0,1fr)_380px] lg:pb-0">
       <section className="min-w-0 px-4 py-4 md:px-6 md:py-6" aria-label="Katalog produk">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="relative flex-1">
-            <span className="sr-only">Cari produk atau scan barcode</span>
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint"
-              strokeWidth={1.75}
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return
-                event.preventDefault()
-                handleScanSubmit()
-              }}
-              placeholder="Cari produk atau scan barcode"
-              enterKeyHint="done"
-              className="h-11 w-full rounded-control border border-line bg-surface pl-9 pr-3 text-sm placeholder:text-faint focus:border-accent focus:outline-none"
-            />
-          </label>
+          <div className="flex flex-1 gap-2">
+            <label className="relative flex-1">
+              <span className="sr-only">Cari produk atau scan barcode</span>
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint"
+                strokeWidth={1.75}
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value)
+                  setScanNotice(null)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return
+                  event.preventDefault()
+                  handleScanSubmit()
+                }}
+                placeholder="Cari produk atau scan barcode"
+                enterKeyHint="done"
+                className="h-11 w-full rounded-control border border-line bg-surface pl-9 pr-3 text-sm placeholder:text-faint focus:border-accent focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              aria-label="Scan pakai kamera"
+              title="Scan pakai kamera"
+              className="inline-flex size-11 shrink-0 items-center justify-center self-end rounded-control border border-line bg-surface text-muted transition-colors hover:border-line-strong hover:bg-surface-muted sm:self-auto"
+            >
+              <ScanBarcode aria-hidden className="size-5" strokeWidth={1.75} />
+            </button>
+          </div>
           {heldCarts.length > 0 && (
             <button
               type="button"
@@ -273,6 +310,15 @@ export function PosPage() {
             </button>
           )}
         </div>
+
+        {scanNotice && (
+          <p
+            role="status"
+            className="mt-2 rounded-control bg-warning-soft px-3 py-2 text-xs text-warning"
+          >
+            {scanNotice}
+          </p>
+        )}
 
         <p className="mt-2 text-xs text-faint">
           {catalog.data
@@ -541,6 +587,11 @@ export function PosPage() {
         </div>
       </Modal>
 
+      <CameraScanner
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onDetected={handleCameraDetected}
+      />
       <PaymentDialog
         open={paymentOpen}
         onClose={() => setPaymentOpen(false)}

@@ -1,3 +1,5 @@
+import { renderReceiptText } from '@jualinaja/printing'
+import { Download, MessageCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { formatDateTime, formatRupiah } from '../lib/format'
 import { printReceipt } from '../lib/printer'
@@ -41,6 +43,10 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
   const [printing, setPrinting] = useState(false)
   const [printError, setPrintError] = useState<string | null>(null)
   const printRef = useRef<HTMLDivElement>(null)
+
+  const whatsappHref = receipt
+    ? `https://wa.me/?text=${encodeURIComponent(renderReceiptText(receipt, 58))}`
+    : undefined
 
   async function handlePrint() {
     if (!receipt) return
@@ -229,6 +235,28 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
           >
             {printError}
           </p>
+        )}
+        {receipt && (
+          <div className="mb-2 grid grid-cols-2 gap-2">
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-control border border-line bg-surface text-sm font-medium hover:bg-surface-muted"
+            >
+              <MessageCircle aria-hidden className="size-4" strokeWidth={1.75} />
+              WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              title="Pilih Simpan sebagai PDF di dialog cetak"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-control border border-line bg-surface text-sm font-medium hover:bg-surface-muted"
+            >
+              <Download aria-hidden className="size-4" strokeWidth={1.75} />
+              Simpan PDF
+            </button>
+          </div>
         )}
         <div className="flex gap-2">
           <button
