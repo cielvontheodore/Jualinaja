@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`layout 58mm > matches the golden text snapshot 1`] = `
+"          Toko Contoh
+       Jl. Melati No. 12
+         0812-3456-7890
+--------------------------------
+No. struk   TKO-261207-KSR1-0001
+Waktu         07 Des 2026, 14.18
+Kasir                       Rina
+Perangkat                   KSR1
+--------------------------------
+Indomie Goreng
+2 x Rp 3.500            Rp 7.000
+
+Gula Pasir 1 kg
+1 x Rp 17.000          Rp 17.000
+Diskon item            -Rp 1.700
+* bungkus terpisah
+
+--------------------------------
+Subtotal               Rp 24.000
+Diskon item            -Rp 1.700
+--------------------------------
+TOTAL                  Rp 22.300
+--------------------------------
+Tunai                  Rp 25.000
+Kembalian               Rp 2.700
+--------------------------------
+          Terima kasih
+ Barang yang sudah dibeli tidak
+   dapat ditukar tanpa struk."
+`;

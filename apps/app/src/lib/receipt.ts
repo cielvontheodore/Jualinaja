@@ -1,0 +1,58 @@
+import type { OrderDetail } from '@jualinaja/db'
+import type { ReceiptDocument, ReceiptStatus } from '@jualinaja/printing'
+import { SESSION } from './session'
+
+const METHOD_LABEL: Readonly<Record<string, string>> = {
+  cash: 'Tunai',
+  qris: 'QRIS',
+  card: 'Kartu',
+  transfer: 'Transfer',
+  ewallet: 'E-wallet',
+  other: 'Lainnya',
+}
+
+function receiptStatus(status: string): ReceiptStatus {
+  return status === 'voided' ? 'voided' : 'normal'
+}
+
+export function toReceiptDocument(order: OrderDetail): ReceiptDocument {
+  return {
+    store: {
+      name: SESSION.outletName,
+      address: SESSION.outletAddress,
+    },
+    meta: {
+      number: order.number,
+      createdAt: order.clientCreatedAt,
+      cashier: SESSION.cashierName,
+      device: SESSION.deviceCode,
+      timeZone: SESSION.timeZone,
+    },
+    items: order.items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      qty: item.qty,
+      unitPrice: item.unitPrice,
+      lineSubtotal: item.lineSubtotal,
+      discountAmount: item.discountAmount,
+      note: item.note,
+    })),
+    totals: {
+      subtotal: order.subtotal,
+      itemDiscountTotal: order.itemDiscountTotal,
+      orderDiscountTotal: order.orderDiscountTotal,
+      taxTotal: order.taxTotal,
+      serviceCharge: order.serviceCharge,
+      rounding: order.rounding,
+      total: order.total,
+    },
+    payments: order.payments.map((payment) => ({
+      id: payment.id,
+      method: METHOD_LABEL[payment.method] ?? payment.method,
+      tendered: payment.tendered,
+    })),
+    changeDue: order.changeDue,
+    status: receiptStatus(order.status),
+    footer: ['Terima kasih', 'Barang yang sudah dibeli tidak dapat ditukar tanpa struk.'],
+  }
+}

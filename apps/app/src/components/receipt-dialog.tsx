@@ -1,21 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { formatDateTime, formatRupiah } from '../lib/format'
 import { useOrderDetail } from '../lib/queries'
-import { SESSION } from '../lib/session'
+import { toReceiptDocument } from '../lib/receipt'
 import { Modal } from './modal'
 
 interface ReceiptDialogProps {
   readonly orderId: string | null
   readonly onClose: () => void
-}
-
-const METHOD_LABEL: Record<string, string> = {
-  cash: 'Tunai',
-  qris: 'QRIS',
-  card: 'Kartu',
-  transfer: 'Transfer',
-  ewallet: 'E-wallet',
-  other: 'Lainnya',
 }
 
 function ReceiptRow({
@@ -44,6 +35,7 @@ function ReceiptRow({
 export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
   const detail = useOrderDetail(orderId)
   const order = detail.data
+  const receipt = order ? toReceiptDocument(order) : null
   const printRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -61,7 +53,7 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
       open={orderId !== null}
       onClose={onClose}
       title="Struk"
-      description={order ? `Transaksi ${order.number}` : undefined}
+      description={receipt ? `Transaksi ${receipt.meta.number}` : undefined}
       className="sm:max-w-md"
     >
       <div className="overflow-y-auto bg-paper px-4 py-5">
@@ -71,20 +63,28 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
           <p className="py-10 text-center text-sm text-danger">
             {detail.error instanceof Error ? detail.error.message : 'Struk gagal dimuat'}
           </p>
-        ) : order ? (
+        ) : receipt ? (
           <article
             ref={printRef}
             className="receipt-print mx-auto w-full max-w-[302px] rounded-card border border-line bg-white px-5 py-5 font-mono text-[12px] leading-5 text-ink shadow-soft"
           >
-            {order.status === 'voided' && (
+            {receipt.status === 'voided' && (
               <p className="mb-4 border-y border-danger/40 py-2 text-center text-[11px] font-bold tracking-wider text-danger">
                 TRANSAKSI DIBATALKAN
               </p>
             )}
 
+            {receipt.copyLabel && (
+              <p className="mb-4 text-center text-[11px] font-bold tracking-wider">
+                {receipt.copyLabel}
+              </p>
+            )}
+
             <header className="text-center">
-              <h3 className="text-[15px] font-bold tracking-tight">{SESSION.outletName}</h3>
-              <p className="mt-0.5 text-[11px] text-muted">{SESSION.outletAddress}</p>
+              <h3 className="text-[15px] font-bold tracking-tight">{receipt.store.name}</h3>
+              {receipt.store.address && (
+                <p className="mt-0.5 text-[11px] text-muted">{receipt.store.address}</p>
+              )}
             </header>
 
             <div className="receipt-rule my-3" />
@@ -92,22 +92,22 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
             <dl className="space-y-0.5 text-[11px]">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">No. struk</dt>
-                <dd className="tabular">{order.number}</dd>
+                <dd className="tabular">{receipt.meta.number}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Waktu</dt>
-                <dd className="tabular">{formatDateTime(order.clientCreatedAt)}</dd>
+                <dd className="tabular">{formatDateTime(receipt.meta.createdAt)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Kasir</dt>
-                <dd>{SESSION.cashierName}</dd>
+                <dd>{receipt.meta.cashier}</dd>
               </div>
             </dl>
 
             <div className="receipt-rule my-3" />
 
             <ul className="space-y-2.5">
-              {order.items.map((item) => (
+              {receipt.items.map((item) => (
                 <li key={item.id}>
                   <p className="font-medium leading-5">{item.name}</p>
                   <div className="flex items-baseline justify-between gap-3 text-[11px]">
@@ -116,10 +116,10 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
                     </span>
                     <span className="tabular">{formatRupiah(item.lineSubtotal)}</span>
                   </div>
-                  {item.discountAmount > 0 && (
+                  {(item.discountAmount ?? 0) > 0 && (
                     <div className="flex items-baseline justify-between gap-3 text-[11px]">
                       <span className="text-muted">Diskon item</span>
-                      <span className="tabular">−{formatRupiah(item.discountAmount)}</span>
+                      <span className="tabular">−{formatRupiah(item.discountAmount ?? 0)}</span>
                     </div>
                   )}
                   {item.note && <p className="mt-0.5 text-[11px] text-muted">* {item.note}</p>}
@@ -130,54 +130,57 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
             <div className="receipt-rule my-3" />
 
             <dl className="space-y-1">
-              <ReceiptRow label="Subtotal" value={formatRupiah(order.subtotal)} />
-              {order.itemDiscountTotal > 0 && (
+              <ReceiptRow label="Subtotal" value={formatRupiah(receipt.totals.subtotal)} />
+              {receipt.totals.itemDiscountTotal > 0 && (
                 <ReceiptRow
                   label="Diskon item"
-                  value={`−${formatRupiah(order.itemDiscountTotal)}`}
+                  value={`−${formatRupiah(receipt.totals.itemDiscountTotal)}`}
                 />
               )}
-              {order.orderDiscountTotal > 0 && (
+              {receipt.totals.orderDiscountTotal > 0 && (
                 <ReceiptRow
                   label="Diskon pesanan"
-                  value={`−${formatRupiah(order.orderDiscountTotal)}`}
+                  value={`−${formatRupiah(receipt.totals.orderDiscountTotal)}`}
                 />
               )}
-              {order.taxTotal > 0 && (
-                <ReceiptRow label="Pajak" value={formatRupiah(order.taxTotal)} />
+              {receipt.totals.taxTotal > 0 && (
+                <ReceiptRow label="Pajak" value={formatRupiah(receipt.totals.taxTotal)} />
               )}
-              {order.serviceCharge > 0 && (
-                <ReceiptRow label="Layanan" value={formatRupiah(order.serviceCharge)} />
+              {receipt.totals.serviceCharge > 0 && (
+                <ReceiptRow label="Layanan" value={formatRupiah(receipt.totals.serviceCharge)} />
               )}
-              {order.rounding !== 0 && (
-                <ReceiptRow label="Pembulatan" value={formatRupiah(order.rounding)} />
+              {receipt.totals.rounding !== 0 && (
+                <ReceiptRow label="Pembulatan" value={formatRupiah(receipt.totals.rounding)} />
               )}
             </dl>
 
             <div className="my-2 border-t border-line-strong" />
 
-            <ReceiptRow label="TOTAL" value={formatRupiah(order.total)} strong />
+            <ReceiptRow label="TOTAL" value={formatRupiah(receipt.totals.total)} strong />
 
             <div className="receipt-rule my-3" />
 
             <dl className="space-y-1">
-              {order.payments.map((payment) => (
+              {receipt.payments.map((payment) => (
                 <ReceiptRow
                   key={payment.id}
-                  label={METHOD_LABEL[payment.method] ?? payment.method}
+                  label={payment.method}
                   value={formatRupiah(payment.tendered)}
                 />
               ))}
-              {order.changeDue > 0 && (
-                <ReceiptRow label="Kembalian" value={formatRupiah(order.changeDue)} strong />
+              {receipt.changeDue > 0 && (
+                <ReceiptRow label="Kembalian" value={formatRupiah(receipt.changeDue)} strong />
               )}
             </dl>
 
             <div className="receipt-rule my-3" />
 
             <footer className="text-center text-[11px] leading-5 text-muted">
-              <p className="font-medium text-ink">Terima kasih</p>
-              <p>Barang yang sudah dibeli tidak dapat ditukar tanpa struk.</p>
+              {(receipt.footer ?? ['Terima kasih']).map((line, index) => (
+                <p key={line} className={index === 0 ? 'font-medium text-ink' : undefined}>
+                  {line}
+                </p>
+              ))}
             </footer>
           </article>
         ) : null}
