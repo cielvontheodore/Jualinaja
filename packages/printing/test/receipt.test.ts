@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { encodeEscPos, toHex } from '../src/escpos.ts'
+import { encodeDrawerKick, encodeEscPos, toHex } from '../src/escpos.ts'
 import { formatQty, formatRupiah } from '../src/format.ts'
 import { renderReceiptLines, renderReceiptText } from '../src/layout.ts'
 import type { ReceiptDocument } from '../src/receipt.ts'
@@ -160,6 +160,10 @@ describe('escpos encoder', () => {
   it('sends the cash drawer pulse when requested', () => {
     const hex = toHex(encodeEscPos(fixture(), { paper: 58, drawerKick: true }))
     expect(hex).toContain('1b 70 00 19 fa')
+  })
+
+  it('exposes the drawer pulse command for the settings page', () => {
+    expect(toHex(encodeDrawerKick())).toBe('1b 70 00 19 fa')
   })
 
   it('prints copies with a SALINAN label and one cut per copy', () => {

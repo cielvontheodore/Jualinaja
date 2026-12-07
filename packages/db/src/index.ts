@@ -35,6 +35,8 @@ export {
   nextOrderNumber,
   voidSale,
 } from './repositories/orders.ts'
+export type { SettingScope } from './repositories/settings.ts'
+export { deleteSetting, getSetting, listSettings, setSetting } from './repositories/settings.ts'
 export type {
   ActiveShift,
   CashMovementInput,

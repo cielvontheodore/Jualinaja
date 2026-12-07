@@ -1,4 +1,4 @@
-export { type EscPosOptions, encodeEscPos, toHex } from './escpos.ts'
+export { type EscPosOptions, encodeDrawerKick, encodeEscPos, toHex } from './escpos.ts'
 export { formatDateTime, formatQty, formatRupiah, normalizePrintableText } from './format.ts'
 export { renderReceiptLines, renderReceiptText } from './layout.ts'
 export type {

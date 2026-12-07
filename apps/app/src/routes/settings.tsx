@@ -1,0 +1,365 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { Cable, Check, Loader2, Printer, Usb } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  connectPrinter,
+  kickCashDrawer,
+  type PrinterConfig,
+  type PrinterConnection,
+  savePrinterConfig,
+  serialApi,
+  testPrint,
+  usbApi,
+} from '../lib/printer'
+import { queryKeys, usePrinterConfig } from '../lib/queries'
+
+const CONNECTION_LABEL: Record<PrinterConnection, string> = {
+  html: 'HTML (semua browser)',
+  usb: 'USB (WebUSB)',
+  serial: 'Serial (Web Serial)',
+}
+
+const BAUD_RATES = [9600, 19200, 38400, 57600, 115200] as const
+
+type Busy = 'connect' | 'save' | 'test' | 'drawer' | null
+
+interface Notice {
+  readonly kind: 'ok' | 'error'
+  readonly text: string
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Terjadi kesalahan.'
+}
+
+export function SettingsPage() {
+  const configQuery = usePrinterConfig()
+  const queryClient = useQueryClient()
+  const [form, setForm] = useState<PrinterConfig | null>(null)
+  const [busy, setBusy] = useState<Busy>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [connected, setConnected] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (configQuery.data) setForm(configQuery.data)
+  }, [configQuery.data])
+
+  const usbSupported = usbApi() !== null
+  const serialSupported = serialApi() !== null
+  const savedPrinter = form?.connection === 'usb' ? form.usb : form?.serial
+
+  function update<K extends keyof PrinterConfig>(key: K, value: PrinterConfig[K]) {
+    setForm((previous) => (previous ? { ...previous, [key]: value } : previous))
+    if (key === 'connection') setConnected(null)
+    setNotice(null)
+  }
+
+  async function handleConnect() {
+    if (!form) return
+    setBusy('connect')
+    setNotice(null)
+    try {
+      const result = await connectPrinter(form)
+      setForm(result.config)
+      setConnected(result.label)
+      await savePrinterConfig(result.config)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.printer })
+      setNotice({ kind: 'ok', text: `Terhubung ke ${result.label}.` })
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorMessage(error) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function handleSave() {
+    if (!form) return
+    setBusy('save')
+    setNotice(null)
+    try {
+      await savePrinterConfig(form)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.printer })
+      setNotice({ kind: 'ok', text: 'Pengaturan printer disimpan untuk perangkat ini.' })
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorMessage(error) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function handleTestPrint() {
+    if (!form) return
+    setBusy('test')
+    setNotice(null)
+    try {
+      await testPrint(form)
+      setNotice({
+        kind: 'ok',
+        text:
+          form.connection === 'html'
+            ? 'Dialog cetak browser dibuka.'
+            : 'Perintah cetak tes dikirim ke printer.',
+      })
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorMessage(error) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function handleDrawer() {
+    if (!form) return
+    setBusy('drawer')
+    setNotice(null)
+    try {
+      await kickCashDrawer(form)
+      setNotice({ kind: 'ok', text: 'Perintah buka laci dikirim.' })
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorMessage(error) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="max-w-3xl px-4 py-5 md:px-6">
+      <div>
+        <h1 className="text-lg font-semibold tracking-tight">Pengaturan</h1>
+        <p className="mt-0.5 text-sm text-muted">
+          Konfigurasi disimpan di perangkat ini, bukan di server.
+        </p>
+      </div>
+
+      {!form ? (
+        <p className="mt-5 rounded-card border border-line bg-surface px-4 py-6 text-sm text-muted">
+          {configQuery.isError ? 'Gagal memuat pengaturan printer.' : 'Memuat pengaturan…'}
+        </p>
+      ) : (
+        <section className="mt-5 rounded-card border border-line bg-surface">
+          <header className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <span className="grid size-9 place-items-center rounded-control bg-accent-soft text-accent-strong">
+              <Printer aria-hidden className="size-4.5" strokeWidth={1.75} />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold">Printer & laci kas</h2>
+              <p className="text-xs text-muted">Struk thermal 58 mm atau 80 mm.</p>
+            </div>
+          </header>
+
+          <div className="space-y-5 px-4 py-4">
+            <div>
+              <label htmlFor="printer-connection" className="text-sm font-medium">
+                Koneksi
+              </label>
+              <select
+                id="printer-connection"
+                value={form.connection}
+                onChange={(event) => update('connection', event.target.value as PrinterConnection)}
+                className="mt-1.5 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+              >
+                <option value="html">{CONNECTION_LABEL.html}</option>
+                <option value="usb" disabled={!usbSupported}>
+                  {CONNECTION_LABEL.usb}
+                  {usbSupported ? '' : ' — tidak didukung browser ini'}
+                </option>
+                <option value="serial" disabled={!serialSupported}>
+                  {CONNECTION_LABEL.serial}
+                  {serialSupported ? '' : ' — tidak didukung browser ini'}
+                </option>
+              </select>
+              <p className="mt-1.5 text-xs leading-5 text-muted">
+                WebUSB dan Web Serial hanya tersedia di Chrome/Edge. Mode HTML memakai dialog cetak
+                browser dan tetap bisa dipakai di Firefox/Safari.
+              </p>
+            </div>
+
+            {form.connection !== 'html' && (
+              <div className="rounded-control border border-line bg-surface-muted px-3 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm">
+                    {form.connection === 'usb' ? (
+                      <Usb aria-hidden className="size-4 text-muted" strokeWidth={1.75} />
+                    ) : (
+                      <Cable aria-hidden className="size-4 text-muted" strokeWidth={1.75} />
+                    )}
+                    <span>
+                      {connected ??
+                        (form.connection === 'usb'
+                          ? form.usb
+                            ? 'Printer USB tersimpan'
+                            : 'Belum ada printer USB'
+                          : form.serial
+                            ? 'Printer serial tersimpan'
+                            : 'Belum ada printer serial')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleConnect}
+                    disabled={busy !== null}
+                    className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
+                  >
+                    {busy === 'connect' ? (
+                      <Loader2 aria-hidden className="size-4 animate-spin" strokeWidth={1.75} />
+                    ) : (
+                      <Usb aria-hidden className="size-4" strokeWidth={1.75} />
+                    )}
+                    {savedPrinter ? 'Ganti printer' : 'Hubungkan'}
+                  </button>
+                </div>
+                {connected && (
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-accent-strong">
+                    <Check aria-hidden className="size-3.5" strokeWidth={2} />
+                    Siap dipakai sampai tab ditutup atau printer dicabut.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {form.connection === 'serial' && (
+              <div>
+                <label htmlFor="printer-baud" className="text-sm font-medium">
+                  Baud rate
+                </label>
+                <select
+                  id="printer-baud"
+                  value={form.baudRate}
+                  onChange={(event) => update('baudRate', Number(event.target.value))}
+                  className="mt-1.5 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+                >
+                  {BAUD_RATES.map((rate) => (
+                    <option key={rate} value={rate}>
+                      {rate}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <fieldset>
+              <legend className="text-sm font-medium">Lebar kertas</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {([58, 80] as const).map((paper) => (
+                  <button
+                    key={paper}
+                    type="button"
+                    aria-pressed={form.paper === paper}
+                    onClick={() => update('paper', paper)}
+                    className={
+                      form.paper === paper
+                        ? 'h-10 rounded-control border border-accent bg-accent-soft text-sm font-semibold text-accent-strong'
+                        : 'h-10 rounded-control border border-line bg-surface text-sm text-muted hover:bg-surface-muted'
+                    }
+                  >
+                    {paper} mm
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="printer-copies" className="text-sm font-medium">
+                  Jumlah salinan
+                </label>
+                <input
+                  id="printer-copies"
+                  type="number"
+                  min={1}
+                  max={5}
+                  value={form.copies}
+                  onChange={(event) => update('copies', Number(event.target.value))}
+                  className="mt-1.5 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm tabular focus:border-accent focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="printer-feed" className="text-sm font-medium">
+                  Baris kosong sebelum potong
+                </label>
+                <input
+                  id="printer-feed"
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={form.feedLines}
+                  onChange={(event) => update('feedLines', Number(event.target.value))}
+                  className="mt-1.5 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm tabular focus:border-accent focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <label className="flex items-center gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.cut}
+                  onChange={(event) => update('cut', event.target.checked)}
+                  className="size-4 accent-[var(--color-accent)]"
+                />
+                Potong kertas otomatis
+              </label>
+              <label className="flex items-center gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={form.drawerKick}
+                  onChange={(event) => update('drawerKick', event.target.checked)}
+                  className="size-4 accent-[var(--color-accent)]"
+                />
+                Buka laci kas setiap kali mencetak struk
+              </label>
+            </div>
+
+            {notice && (
+              <p
+                role="status"
+                className={
+                  notice.kind === 'ok'
+                    ? 'rounded-control bg-accent-soft px-3 py-2 text-sm text-accent-strong'
+                    : 'rounded-control bg-danger-soft px-3 py-2 text-sm text-danger'
+                }
+              >
+                {notice.text}
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={busy !== null}
+                className="inline-flex h-10 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-strong disabled:opacity-60"
+              >
+                {busy === 'save' && (
+                  <Loader2 aria-hidden className="size-4 animate-spin" strokeWidth={1.75} />
+                )}
+                Simpan
+              </button>
+              <button
+                type="button"
+                onClick={handleTestPrint}
+                disabled={busy !== null}
+                className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
+              >
+                {busy === 'test' && (
+                  <Loader2 aria-hidden className="size-4 animate-spin" strokeWidth={1.75} />
+                )}
+                Cetak tes
+              </button>
+              <button
+                type="button"
+                onClick={handleDrawer}
+                disabled={busy !== null || form.connection === 'html'}
+                className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
+              >
+                {busy === 'drawer' && (
+                  <Loader2 aria-hidden className="size-4 animate-spin" strokeWidth={1.75} />
+                )}
+                Buka laci
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

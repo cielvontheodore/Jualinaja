@@ -439,3 +439,19 @@ export const syncState = sqliteTable('sync_state', {
   cursor: integer('cursor').notNull().default(0),
   lastSyncAt: integer('last_sync_at'),
 })
+
+/**
+ * Konfigurasi lokal per bisnis/outlet/device. Nilai disimpan sebagai JSON.
+ * Contoh: pengaturan printer per device, gambar QRIS per outlet.
+ */
+export const settings = sqliteTable(
+  'settings',
+  {
+    scope: text('scope', { enum: ['business', 'outlet', 'device'] }).notNull(),
+    scopeId: text('scope_id').notNull(),
+    key: text('key').notNull(),
+    value: text('value', { mode: 'json' }).$type<unknown>().notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [uniqueIndex('settings_scope_key_idx').on(table.scope, table.scopeId, table.key)],
+)

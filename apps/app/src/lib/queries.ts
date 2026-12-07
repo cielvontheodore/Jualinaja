@@ -8,6 +8,8 @@ import {
 } from '@jualinaja/db'
 import { useQuery } from '@tanstack/react-query'
 import { getDatabase } from '../db'
+import type { PrinterConfig } from './printer'
+import { loadPrinterConfig } from './printer'
 import { SESSION } from './session'
 
 export const queryKeys = {
@@ -18,6 +20,14 @@ export const queryKeys = {
   orders: ['orders', SESSION.outletId] as const,
   order: (id: string) => ['order', id] as const,
   catalog: ['catalog', SESSION.outletId] as const,
+  printer: ['printer', SESSION.deviceId] as const,
+}
+
+export function usePrinterConfig() {
+  return useQuery<PrinterConfig>({
+    queryKey: queryKeys.printer,
+    queryFn: loadPrinterConfig,
+  })
 }
 
 export function useActiveShift() {

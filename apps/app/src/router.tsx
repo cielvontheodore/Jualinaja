@@ -3,6 +3,7 @@ import { AppShell } from './components/app-shell'
 import { HistoryPage } from './routes/history'
 import { PlaceholderPage } from './routes/placeholder'
 import { PosPage } from './routes/pos'
+import { SettingsPage } from './routes/settings'
 import { SyncPage } from './routes/sync'
 
 function RootLayout() {
@@ -77,12 +78,7 @@ const reportsRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/pengaturan',
-  component: () => (
-    <PlaceholderPage
-      title="Pengaturan"
-      description="Outlet, pajak, printer, pengguna, dan perangkat. Masuk setelah Fase 4."
-    />
-  ),
+  component: SettingsPage,
 })
 
 const routeTree = rootRoute.addChildren([

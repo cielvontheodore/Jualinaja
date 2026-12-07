@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatDateTime, formatRupiah } from '../lib/format'
-import { useOrderDetail } from '../lib/queries'
+import { printReceipt } from '../lib/printer'
+import { useOrderDetail, usePrinterConfig } from '../lib/queries'
 import { toReceiptDocument } from '../lib/receipt'
 import { Modal } from './modal'
 
@@ -36,7 +37,34 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
   const detail = useOrderDetail(orderId)
   const order = detail.data
   const receipt = order ? toReceiptDocument(order) : null
+  const printerConfig = usePrinterConfig()
+  const [printing, setPrinting] = useState(false)
+  const [printError, setPrintError] = useState<string | null>(null)
   const printRef = useRef<HTMLDivElement>(null)
+
+  async function handlePrint() {
+    if (!receipt) return
+    setPrintError(null)
+
+    const config = printerConfig.data
+    if (!config || config.connection === 'html') {
+      window.print()
+      return
+    }
+
+    setPrinting(true)
+    try {
+      await printReceipt(receipt, config)
+    } catch (error) {
+      setPrintError(
+        error instanceof Error
+          ? error.message
+          : 'Printer gagal mencetak. Periksa koneksi di Pengaturan.',
+      )
+    } finally {
+      setPrinting(false)
+    }
+  }
 
   useEffect(() => {
     const node = printRef.current
@@ -186,22 +214,32 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
         ) : null}
       </div>
 
-      <div className="flex gap-2 border-t border-line px-4 py-3 no-print">
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-11 flex-1 rounded-control border border-line bg-surface text-sm font-medium hover:bg-surface-muted"
-        >
-          Tutup
-        </button>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          disabled={!order}
-          className="h-11 flex-[1.3] rounded-control bg-accent text-sm font-semibold text-surface hover:bg-accent-strong disabled:opacity-60"
-        >
-          Cetak struk
-        </button>
+      <div className="border-t border-line px-4 py-3 no-print">
+        {printError && (
+          <p
+            role="status"
+            className="mb-2 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger"
+          >
+            {printError}
+          </p>
+        )}
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-11 flex-1 rounded-control border border-line bg-surface text-sm font-medium hover:bg-surface-muted"
+          >
+            Tutup
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={!receipt || printing}
+            className="h-11 flex-[1.3] rounded-control bg-accent text-sm font-semibold text-surface hover:bg-accent-strong disabled:opacity-60"
+          >
+            {printing ? 'Mencetak…' : 'Cetak struk'}
+          </button>
+        </div>
       </div>
     </Modal>
   )
