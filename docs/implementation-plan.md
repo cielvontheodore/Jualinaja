@@ -152,7 +152,9 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Status F3.1**: `packages/printing` sudah ada — model struk netral, layout 32/48 karakter, format rupiah/qty/tanggal, renderer ESC/POS (CP850, bold, align, potong, cash drawer, salinan), dan golden test byte. Struk HTML di app memakai model yang sama.
 
-**Status F3.2**: halaman `/pengaturan` menyimpan konfigurasi printer per device (SQLite `settings`), transport WebUSB dan Web Serial, test print untuk 58/80 mm, mode HTML fallback, serta tombol buka laci kas. Belum diuji pada printer fisik di lingkungan pengembangan; refund, QRIS, kamera, dan struk digital belum.
+**Status F3.2**: halaman `/pengaturan` menyimpan konfigurasi printer per device (SQLite `settings`), transport WebUSB dan Web Serial, test print untuk 58/80 mm, mode HTML fallback, serta tombol buka laci kas. Belum diuji pada printer fisik di lingkungan pengembangan.
+
+**Status F3.3**: refund parsial per item sudah ada — tabel `refunds`/`refund_items`, stok kembali lewat `stock_movements`, kas shift dikurangi untuk refund tunai, outbox `sale.refund`, dan transaksi yang sudah direfund tidak bisa di-void. QRIS statis, kamera, dan struk digital belum.
 
 **Risiko**: WebUSB tidak tersedia di Safari/Firefox → dokumentasikan, sediakan HTML print; desktop Tauri menutup celah di F7.
 

@@ -1,7 +1,7 @@
 import { expectedCash, closeShift as summarizeClose, uuidv7 } from '@jualinaja/core'
 import { and, eq, sql } from 'drizzle-orm'
 import type { Database } from '../database.ts'
-import { cashMovements, orders, outbox, payments, shifts } from '../schema.ts'
+import { cashMovements, orders, outbox, payments, refunds, shifts } from '../schema.ts'
 
 export interface ActiveShift {
   readonly id: string
@@ -98,6 +98,11 @@ export async function getShiftSummary(
       ),
     )
 
+  const [cashRefundRow] = await database.orm
+    .select({ total: sql<number>`coalesce(sum(${refunds.amount}), 0)` })
+    .from(refunds)
+    .where(and(eq(refunds.shiftId, shiftId), eq(refunds.method, 'cash')))
+
   const movements = await database.orm
     .select({ type: cashMovements.type, amount: cashMovements.amount })
     .from(cashMovements)
@@ -113,6 +118,7 @@ export async function getShiftSummary(
   )
 
   const cashSales = cashSalesRow?.total ?? 0
+  const cashRefunds = cashRefundRow?.total ?? 0
   return {
     openingFloat: shift.openingFloat,
     cashSales,
@@ -121,6 +127,7 @@ export async function getShiftSummary(
     expectedCash: expectedCash({
       openingFloat: shift.openingFloat,
       cashSales,
+      cashRefunds,
       cashIn: movementTotals.cashIn,
       cashOut: movementTotals.cashOut,
     }),
@@ -221,6 +228,11 @@ export async function closeShift(
         ),
       )
 
+    const [cashRefundRow] = await tx.orm
+      .select({ total: sql<number>`coalesce(sum(${refunds.amount}), 0)` })
+      .from(refunds)
+      .where(and(eq(refunds.shiftId, shift.id), eq(refunds.method, 'cash')))
+
     const movements = await tx.orm
       .select({ type: cashMovements.type, amount: cashMovements.amount })
       .from(cashMovements)
@@ -238,6 +250,7 @@ export async function closeShift(
     const expected = expectedCash({
       openingFloat: shift.openingFloat,
       cashSales: cashSalesRow?.total ?? 0,
+      cashRefunds: cashRefundRow?.total ?? 0,
       cashIn: movementTotals.cashIn,
       cashOut: movementTotals.cashOut,
     })

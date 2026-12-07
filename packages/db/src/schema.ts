@@ -332,6 +332,55 @@ export const payments = sqliteTable(
   ],
 )
 
+export const refunds = sqliteTable(
+  'refunds',
+  {
+    id: text('id').primaryKey(),
+    businessId: text('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    outletId: text('outlet_id')
+      .notNull()
+      .references(() => outlets.id),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    shiftId: text('shift_id')
+      .notNull()
+      .references(() => shifts.id),
+    deviceId: text('device_id')
+      .notNull()
+      .references(() => devices.id),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    method: text('method').$type<PaymentMethod>().notNull(),
+    amount: integer('amount').notNull(),
+    reason: text('reason'),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [
+    index('refunds_order_idx').on(table.orderId),
+    index('refunds_shift_idx').on(table.shiftId),
+  ],
+)
+
+export const refundItems = sqliteTable(
+  'refund_items',
+  {
+    id: text('id').primaryKey(),
+    refundId: text('refund_id')
+      .notNull()
+      .references(() => refunds.id, { onDelete: 'cascade' }),
+    orderItemId: text('order_item_id')
+      .notNull()
+      .references(() => orderItems.id),
+    qty: real('qty').notNull(),
+    amount: integer('amount').notNull(),
+  },
+  (table) => [index('refund_items_refund_idx').on(table.refundId)],
+)
+
 export const cashMovements = sqliteTable(
   'cash_movements',
   {

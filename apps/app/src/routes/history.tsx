@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { ReceiptText } from 'lucide-react'
+import { ReceiptText, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { ReceiptDialog } from '../components/receipt-dialog'
+import { RefundDialog, type RefundTarget } from '../components/refund-dialog'
 import { VoidDialog, type VoidTarget } from '../components/void-dialog'
 import { formatDateTime, formatRupiah } from '../lib/format'
 import { useRecentOrders } from '../lib/queries'
@@ -15,10 +16,17 @@ const STATUS_LABEL: Record<string, string> = {
   awaiting_payment: 'Menunggu bayar',
 }
 
+function orderStatusLabel(status: string, refundTotal: number, total: number): string {
+  if (status === 'voided') return 'Void'
+  if (refundTotal > 0) return refundTotal >= total ? 'Refund' : 'Refund sebagian'
+  return STATUS_LABEL[status] ?? status
+}
+
 export function HistoryPage() {
   const orders = useRecentOrders()
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null)
   const [voidOrder, setVoidOrder] = useState<VoidTarget | null>(null)
+  const [refundOrder, setRefundOrder] = useState<RefundTarget | null>(null)
 
   return (
     <div className="px-4 py-5 md:px-6">
@@ -54,68 +62,99 @@ export function HistoryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {orders.data.map((order) => (
-                <tr
-                  key={order.id}
-                  className="cursor-pointer transition-colors hover:bg-accent-soft/30"
-                  onClick={() => setReceiptOrderId(order.id)}
-                >
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        order.status === 'voided'
-                          ? 'font-medium text-muted line-through tabular'
-                          : 'font-medium tabular'
-                      }
-                    >
-                      {order.number}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted sm:hidden tabular">
-                      {formatDateTime(order.clientCreatedAt)}
-                    </span>
-                  </td>
-                  <td className="hidden px-4 py-3 text-muted tabular sm:table-cell">
-                    {formatDateTime(order.clientCreatedAt)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        order.status === 'voided'
-                          ? 'inline-flex items-center gap-1.5 text-xs text-danger'
-                          : 'inline-flex items-center gap-1.5 text-xs text-muted'
-                      }
-                    >
-                      <ReceiptText aria-hidden className="size-3.5" strokeWidth={1.75} />
-                      {STATUS_LABEL[order.status] ?? order.status}
-                    </span>
-                  </td>
-                  <td
-                    className={
-                      order.status === 'voided'
-                        ? 'px-4 py-3 text-right font-medium text-muted line-through tabular'
-                        : 'px-4 py-3 text-right font-medium tabular'
-                    }
+              {orders.data.map((order) => {
+                const hasRefund = order.refundTotal > 0
+                const fullyRefunded = hasRefund && order.refundTotal >= order.total
+                const canRefund =
+                  (order.status === 'completed' || order.status === 'paid') && !fullyRefunded
+                return (
+                  <tr
+                    key={order.id}
+                    className="cursor-pointer transition-colors hover:bg-accent-soft/30"
+                    onClick={() => setReceiptOrderId(order.id)}
                   >
-                    {formatRupiah(order.total)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {order.status === 'completed' || order.status === 'paid' ? (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          setVoidOrder(order)
-                        }}
-                        className="rounded-control px-2 py-1 text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
+                    <td className="px-4 py-3">
+                      <span
+                        className={
+                          order.status === 'voided'
+                            ? 'font-medium text-muted line-through tabular'
+                            : 'font-medium tabular'
+                        }
                       >
-                        Void
-                      </button>
-                    ) : (
-                      <span className="text-xs text-faint">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                        {order.number}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted sm:hidden tabular">
+                        {formatDateTime(order.clientCreatedAt)}
+                      </span>
+                    </td>
+                    <td className="hidden px-4 py-3 text-muted tabular sm:table-cell">
+                      {formatDateTime(order.clientCreatedAt)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={
+                          order.status === 'voided'
+                            ? 'inline-flex items-center gap-1.5 text-xs text-danger'
+                            : hasRefund
+                              ? 'inline-flex items-center gap-1.5 text-xs text-warning'
+                              : 'inline-flex items-center gap-1.5 text-xs text-muted'
+                        }
+                      >
+                        {hasRefund ? (
+                          <RotateCcw aria-hidden className="size-3.5" strokeWidth={1.75} />
+                        ) : (
+                          <ReceiptText aria-hidden className="size-3.5" strokeWidth={1.75} />
+                        )}
+                        {orderStatusLabel(order.status, order.refundTotal, order.total)}
+                      </span>
+                    </td>
+                    <td
+                      className={
+                        order.status === 'voided'
+                          ? 'px-4 py-3 text-right font-medium text-muted line-through tabular'
+                          : 'px-4 py-3 text-right font-medium tabular'
+                      }
+                    >
+                      {formatRupiah(order.total)}
+                      {hasRefund && (
+                        <span className="mt-0.5 block text-xs font-normal text-warning tabular">
+                          −{formatRupiah(order.refundTotal)}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        {canRefund && (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setRefundOrder(order)
+                            }}
+                            className="rounded-control px-2 py-1 text-xs font-medium text-accent-strong transition-colors hover:bg-accent-soft"
+                          >
+                            Refund
+                          </button>
+                        )}
+                        {(order.status === 'completed' || order.status === 'paid') &&
+                          !hasRefund && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                setVoidOrder(order)
+                              }}
+                              className="rounded-control px-2 py-1 text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
+                            >
+                              Void
+                            </button>
+                          )}
+                        {!canRefund && !hasRefund && <span className="text-xs text-faint">—</span>}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -134,6 +173,7 @@ export function HistoryPage() {
 
       <ReceiptDialog orderId={receiptOrderId} onClose={() => setReceiptOrderId(null)} />
       <VoidDialog order={voidOrder} onClose={() => setVoidOrder(null)} />
+      <RefundDialog order={refundOrder} onClose={() => setRefundOrder(null)} />
     </div>
   )
 }

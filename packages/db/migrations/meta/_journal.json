@@ -15,6 +15,13 @@
       "when": 1796641195919,
       "tag": "0001_nasty_daimon_hellstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796641872480,
+      "tag": "0002_curved_blue_shield",
+      "breakpoints": true
     }
   ]
 }

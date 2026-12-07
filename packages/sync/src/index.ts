@@ -1,6 +1,7 @@
 export const SYNC_COMMANDS = [
   'sale.create',
   'sale.void',
+  'sale.refund',
   'payment.verify',
   'catalog.upsert',
   'catalog.delete',

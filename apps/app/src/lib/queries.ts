@@ -5,8 +5,11 @@ import {
   listRecentOrders,
   type OrderDetail,
   type RecentOrder,
+  type RefundSaleInput,
+  type RefundSaleResult,
+  refundSale,
 } from '@jualinaja/db'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDatabase } from '../db'
 import type { PrinterConfig } from './printer'
 import { loadPrinterConfig } from './printer'
@@ -27,6 +30,24 @@ export function usePrinterConfig() {
   return useQuery<PrinterConfig>({
     queryKey: queryKeys.printer,
     queryFn: loadPrinterConfig,
+  })
+}
+
+export function useRefundSale() {
+  const queryClient = useQueryClient()
+  return useMutation<RefundSaleResult, Error, RefundSaleInput>({
+    mutationFn: async (input) => {
+      const database = await getDatabase()
+      return refundSale(database, input)
+    },
+    onSuccess: async (_result, input) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.orders }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.order(input.orderId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.shift }),
+        queryClient.invalidateQueries({ queryKey: ['outbox'] }),
+      ])
+    },
   })
 }
 

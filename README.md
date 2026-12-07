@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F2 selesai; F3 berjalan**. POS inti berjalan offline di SQLite/OPFS: jual tunai dan split tender manual, diskon, catatan, void dengan pengembalian stok, shift, hold/recall, riwayat, dan antrean sync. F3 menambahkan renderer ESC/POS 58/80 mm dan pengaturan printer WebUSB/Web Serial (test print, laci kas), tetapi belum diuji pada printer fisik. Sync jaringan, refund, dan QRIS statis belum ada. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F2 selesai; F3 berjalan**. POS inti berjalan offline di SQLite/OPFS: jual tunai dan split tender manual, diskon, catatan, void dengan pengembalian stok, refund parsial per item, shift, hold/recall, riwayat, dan antrean sync. F3 menambahkan renderer ESC/POS 58/80 mm, pengaturan printer WebUSB/Web Serial (test print, laci kas), dan refund parsial; printer fisik belum diuji. Sync jaringan dan QRIS statis belum ada. Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 

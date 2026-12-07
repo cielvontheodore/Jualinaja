@@ -102,6 +102,12 @@ export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
               </p>
             )}
 
+            {receipt.status === 'refund' && (
+              <p className="mb-4 border-y border-warning/40 py-2 text-center text-[11px] font-bold tracking-wider text-warning">
+                TRANSAKSI DIREFUND
+              </p>
+            )}
+
             {receipt.copyLabel && (
               <p className="mb-4 text-center text-[11px] font-bold tracking-wider">
                 {receipt.copyLabel}

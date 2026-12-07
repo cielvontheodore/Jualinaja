@@ -1,8 +1,17 @@
 import { formatOrderNumber, normalizeTenders, summarizeTenders, uuidv7 } from '@jualinaja/core'
-import { and, desc, eq, like, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, like, sql } from 'drizzle-orm'
 import type { Database } from '../database.ts'
 import type { PaymentMethod, PaymentStatus } from '../schema.ts'
-import { orderItems, orders, outbox, payments, stockLevels, stockMovements } from '../schema.ts'
+import {
+  orderItems,
+  orders,
+  outbox,
+  payments,
+  refundItems,
+  refunds,
+  stockLevels,
+  stockMovements,
+} from '../schema.ts'
 
 export interface SaleItemInput {
   readonly id?: string
@@ -248,6 +257,14 @@ export async function voidSale(database: Database, input: VoidSaleInput): Promis
       throw new Error('Only completed sales can be voided')
     }
 
+    const [refundRow] = await tx.orm
+      .select({ count: sql<number>`count(*)` })
+      .from(refunds)
+      .where(eq(refunds.orderId, order.id))
+    if ((refundRow?.count ?? 0) > 0) {
+      throw new Error('Transaksi sudah pernah direfund; void tidak bisa dilakukan')
+    }
+
     const items = await tx.orm
       .select({
         id: orderItems.id,
@@ -348,13 +365,14 @@ export interface RecentOrder {
   readonly total: number
   readonly paidTotal: number
   readonly clientCreatedAt: number
+  readonly refundTotal: number
 }
 
 export async function listRecentOrders(
   database: Database,
   input: { readonly businessId: string; readonly outletId: string; readonly limit?: number },
 ): Promise<RecentOrder[]> {
-  return database.orm
+  const rows = await database.orm
     .select({
       id: orders.id,
       number: orders.number,
@@ -367,6 +385,25 @@ export async function listRecentOrders(
     .where(and(eq(orders.businessId, input.businessId), eq(orders.outletId, input.outletId)))
     .orderBy(desc(orders.clientCreatedAt))
     .limit(input.limit ?? 20)
+
+  if (rows.length === 0) return []
+
+  const refundRows = await database.orm
+    .select({ orderId: refunds.orderId, amount: refunds.amount })
+    .from(refunds)
+    .where(
+      inArray(
+        refunds.orderId,
+        rows.map((row) => row.id),
+      ),
+    )
+
+  const refundTotals = new Map<string, number>()
+  for (const row of refundRows) {
+    refundTotals.set(row.orderId, (refundTotals.get(row.orderId) ?? 0) + row.amount)
+  }
+
+  return rows.map((row) => ({ ...row, refundTotal: refundTotals.get(row.id) ?? 0 }))
 }
 
 export interface NextOrderNumberInput {
@@ -427,6 +464,16 @@ export interface OrderDetailItem {
   readonly lineSubtotal: number
   readonly lineTotal: number
   readonly note: string | null
+  readonly refundedQty: number
+  readonly refundedAmount: number
+}
+
+export interface OrderDetailRefund {
+  readonly id: string
+  readonly method: string
+  readonly amount: number
+  readonly reason: string | null
+  readonly createdAt: number
 }
 
 export interface OrderDetailPayment {
@@ -454,6 +501,8 @@ export interface OrderDetail {
   readonly clientCreatedAt: number
   readonly items: readonly OrderDetailItem[]
   readonly payments: readonly OrderDetailPayment[]
+  readonly refunds: readonly OrderDetailRefund[]
+  readonly refundTotal: number
 }
 
 export async function getOrderDetail(
@@ -511,5 +560,44 @@ export async function getOrderDetail(
     .from(payments)
     .where(eq(payments.orderId, orderId))
 
-  return { ...order, items, payments: paymentRows }
+  const refundRows = await database.orm
+    .select({
+      id: refunds.id,
+      method: refunds.method,
+      amount: refunds.amount,
+      reason: refunds.reason,
+      createdAt: refunds.createdAt,
+    })
+    .from(refunds)
+    .where(eq(refunds.orderId, orderId))
+
+  const refundItemRows = await database.orm
+    .select({
+      orderItemId: refundItems.orderItemId,
+      qty: refundItems.qty,
+      amount: refundItems.amount,
+    })
+    .from(refundItems)
+    .innerJoin(refunds, eq(refundItems.refundId, refunds.id))
+    .where(eq(refunds.orderId, orderId))
+
+  const refundedByItem = new Map<string, { qty: number; amount: number }>()
+  for (const row of refundItemRows) {
+    const current = refundedByItem.get(row.orderItemId) ?? { qty: 0, amount: 0 }
+    refundedByItem.set(row.orderItemId, {
+      qty: current.qty + row.qty,
+      amount: current.amount + row.amount,
+    })
+  }
+
+  return {
+    ...order,
+    items: items.map((item) => {
+      const refunded = refundedByItem.get(item.id) ?? { qty: 0, amount: 0 }
+      return { ...item, refundedQty: refunded.qty, refundedAmount: refunded.amount }
+    }),
+    payments: paymentRows,
+    refunds: refundRows,
+    refundTotal: refundRows.reduce((sum, refund) => sum + refund.amount, 0),
+  }
 }

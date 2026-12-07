@@ -1,5 +1,6 @@
 import type { OrderDetail } from '@jualinaja/db'
 import type { ReceiptDocument, ReceiptStatus } from '@jualinaja/printing'
+import { formatRupiah } from './format'
 import { SESSION } from './session'
 
 const METHOD_LABEL: Readonly<Record<string, string>> = {
@@ -11,8 +12,17 @@ const METHOD_LABEL: Readonly<Record<string, string>> = {
   other: 'Lainnya',
 }
 
-function receiptStatus(status: string): ReceiptStatus {
-  return status === 'voided' ? 'voided' : 'normal'
+function receiptStatus(order: OrderDetail): ReceiptStatus {
+  if (order.status === 'voided') return 'voided'
+  if (order.refundTotal > 0 && order.refundTotal >= order.total) return 'refund'
+  return 'normal'
+}
+
+function receiptFooter(order: OrderDetail): readonly string[] {
+  if (order.refundTotal > 0 && order.refundTotal < order.total) {
+    return [`Refund sebagian: ${formatRupiah(order.refundTotal)}`, 'Terima kasih']
+  }
+  return ['Terima kasih', 'Barang yang sudah dibeli tidak dapat ditukar tanpa struk.']
 }
 
 export function toReceiptDocument(order: OrderDetail): ReceiptDocument {
@@ -52,7 +62,7 @@ export function toReceiptDocument(order: OrderDetail): ReceiptDocument {
       tendered: payment.tendered,
     })),
     changeDue: order.changeDue,
-    status: receiptStatus(order.status),
-    footer: ['Terima kasih', 'Barang yang sudah dibeli tidak dapat ditukar tanpa struk.'],
+    status: receiptStatus(order),
+    footer: receiptFooter(order),
   }
 }

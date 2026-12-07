@@ -22,6 +22,7 @@ export type {
   OrderDetail,
   OrderDetailItem,
   OrderDetailPayment,
+  OrderDetailRefund,
   RecentOrder,
   SaleItemInput,
   SalePaymentInput,
@@ -35,6 +36,13 @@ export {
   nextOrderNumber,
   voidSale,
 } from './repositories/orders.ts'
+export type {
+  RefundItemInput,
+  RefundLineResult,
+  RefundSaleInput,
+  RefundSaleResult,
+} from './repositories/refunds.ts'
+export { refundSale } from './repositories/refunds.ts'
 export type { SettingScope } from './repositories/settings.ts'
 export { deleteSetting, getSetting, listSettings, setSetting } from './repositories/settings.ts'
 export type {
