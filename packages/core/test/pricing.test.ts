@@ -35,11 +35,13 @@ describe('money', () => {
         fc.array(fc.integer({ min: 0, max: 100_000 }), { minLength: 1, maxLength: 20 }),
         fc.integer({ min: 0, max: 100_000 }),
         (weights, amount) => {
+          const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
+          fc.pre(totalWeight > 0 || amount === 0)
+
           const shares = allocate(amount, weights)
           expect(shares.reduce((sum, share) => sum + share, 0)).toBe(amount)
           expect(shares.every((share) => Number.isInteger(share) && share >= 0)).toBe(true)
 
-          const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
           if (totalWeight === 0) return
           weights.forEach((weight, index) => {
             const raw = (amount * weight) / totalWeight

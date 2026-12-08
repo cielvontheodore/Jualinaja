@@ -160,7 +160,9 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Status F3.5**: scan kamera memakai `@zxing/browser` yang dimuat lazy, dengan fallback input barcode manual; struk digital punya tautan WhatsApp (teks 58 mm) dan tombol Simpan PDF lewat dialog cetak browser.
 
-**Status F3.6**: halaman `/produk` bisa menambah, mengedit, dan menonaktifkan produk lokal. Stok awal dicatat lewat `stock_movements`, barcode bisa manual atau EAN-13 internal otomatis, dan label 38×21 mm bisa dicetak di A4 (5×13) atau diunduh sebagai SVG. Setiap perubahan menulis outbox `catalog.upsert`, `catalog.delete`, atau `stock.adjust`; varian masih read-only. Seluruh lingkup web F3 sudah ada; verifikasi printer fisik dan 100 skenario uang untuk gerbang G2 belum dijalankan.
+**Status F3.6**: halaman `/produk` bisa menambah, mengedit, dan menonaktifkan produk lokal. Stok awal dicatat lewat `stock_movements`, barcode bisa manual atau EAN-13 internal otomatis, dan label 38×21 mm bisa dicetak di A4 (5×13) atau diunduh sebagai SVG. Setiap perubahan menulis outbox `catalog.upsert`, `catalog.delete`, atau `stock.adjust`; varian masih read-only.
+
+**Status G2 (software)**: uji otomatis lulus — 192 skenario uang (12 golden + 180 matriks invariant), 200 transaksi acak dengan baris TOTAL struk 58 & 80 mm sama dengan total order, serta refund tunai/non-tunai yang mengembalikan stok dan kas (tutup shift balance setelah refund penuh). Cetak fisik 58 mm tercatat berhasil pada Caysn; 80 mm belum diuji karena perangkat uji hanya 58 mm. G2 software dianggap lulus; verifikasi fisik 80 mm tetap menjadi catatan.
 
 **Risiko**: WebUSB tidak tersedia di Safari/Firefox → dokumentasikan, sediakan HTML print; desktop Tauri menutup celah di F7.
 

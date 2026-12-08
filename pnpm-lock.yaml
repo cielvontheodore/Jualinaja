@@ -143,6 +143,9 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4
     devDependencies:
+      '@jualinaja/printing':
+        specifier: workspace:*
+        version: link:../printing
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11

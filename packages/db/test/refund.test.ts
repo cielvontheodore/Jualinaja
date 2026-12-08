@@ -4,7 +4,7 @@ import { createNodeDriver } from '../src/drivers/node.ts'
 import { listProducts } from '../src/repositories/catalog.ts'
 import { createSale, getOrderDetail, voidSale } from '../src/repositories/orders.ts'
 import { refundSale } from '../src/repositories/refunds.ts'
-import { getShiftSummary, openShift } from '../src/repositories/shifts.ts'
+import { closeShift, getShiftSummary, openShift } from '../src/repositories/shifts.ts'
 import { DEMO_BUSINESS_ID, DEMO_DEVICE_ID, DEMO_OUTLET_ID, DEMO_USER_ID } from '../src/seed.ts'
 
 let database: Database
@@ -184,6 +184,62 @@ describe('refundSale', () => {
     expect((await getOrderDetail(database, ORDER_ID))?.refundTotal).toBe(sale.total)
     expect(await stockOf(sale.indomie.id)).toBe(120)
     expect(await stockOf(sale.gula.id)).toBe(32)
+  })
+
+  it('does not reduce expected cash for a non-cash refund', async () => {
+    const sale = await sellTwoProducts()
+
+    await refundSale(database, {
+      id: REFUND_ID,
+      businessId: DEMO_BUSINESS_ID,
+      outletId: DEMO_OUTLET_ID,
+      deviceId: DEMO_DEVICE_ID,
+      shiftId: SHIFT_ID,
+      userId: DEMO_USER_ID,
+      orderId: ORDER_ID,
+      method: 'qris',
+      items: [{ orderItemId: sale.indomie.itemId, qty: 1 }],
+      now: 1_800_000_000_200,
+    })
+
+    const summary = await getShiftSummary(database, SHIFT_ID)
+    expect(summary.cashSales).toBe(sale.total)
+    expect(summary.expectedCash).toBe(100_000 + sale.total)
+  })
+
+  it('closes balanced after every cash sale is refunded', async () => {
+    const sale = await sellTwoProducts()
+
+    await refundSale(database, {
+      id: REFUND_ID,
+      businessId: DEMO_BUSINESS_ID,
+      outletId: DEMO_OUTLET_ID,
+      deviceId: DEMO_DEVICE_ID,
+      shiftId: SHIFT_ID,
+      userId: DEMO_USER_ID,
+      orderId: ORDER_ID,
+      method: 'cash',
+      items: [
+        { orderItemId: sale.indomie.itemId, qty: 2 },
+        { orderItemId: sale.gula.itemId, qty: 1 },
+      ],
+      now: 1_800_000_000_400,
+    })
+
+    expect((await getOrderDetail(database, ORDER_ID))?.refundTotal).toBe(sale.total)
+
+    const summary = await closeShift(database, {
+      shiftId: SHIFT_ID,
+      userId: DEMO_USER_ID,
+      countedCash: 100_000,
+      now: 1_800_000_000_500,
+    })
+    expect(summary).toMatchObject({
+      expectedCash: 100_000,
+      countedCash: 100_000,
+      difference: 0,
+      status: 'balanced',
+    })
   })
 
   it('rejects refund above the remaining quantity', async () => {
