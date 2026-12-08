@@ -21,7 +21,11 @@ const LF = 0x0a
 const INIT = [ESC, 0x40]
 /** ESC t 2 = PC850 multilingual, aman untuk teks latin. */
 const SELECT_CP850 = [ESC, 0x74, 0x02]
-const CUT_PARTIAL = [GS, 0x56, 0x42, 0x00]
+/**
+ * GS V 1 = partial cut. Varian `GS V B 0` (0x1d 0x56 0x42 0x00) membuat
+ * beberapa printer Caysn/clone mencetak huruf "B" sebagai teks.
+ */
+const CUT_PARTIAL = [GS, 0x56, 0x01]
 const DRAWER_KICK = [ESC, 0x70, 0x00, 0x19, 0xfa]
 
 const ALIGN_CODE: Readonly<Record<Align, number>> = {

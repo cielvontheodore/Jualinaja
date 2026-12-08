@@ -148,7 +148,14 @@ describe('escpos encoder', () => {
   it('initializes, selects CP850, and cuts the paper', () => {
     const bytes = encodeEscPos(fixture(), { paper: 58 })
     expect(Array.from(bytes.slice(0, 5))).toEqual([0x1b, 0x40, 0x1b, 0x74, 0x02])
-    expect(Array.from(bytes.slice(-4))).toEqual([0x1d, 0x56, 0x42, 0x00])
+    expect(Array.from(bytes.slice(-3))).toEqual([0x1d, 0x56, 0x01])
+  })
+
+  it('uses a cut command without a printable B byte', () => {
+    const bytes = encodeEscPos(fixture(), { paper: 58, feedLines: 0 })
+    const cut = Array.from(bytes.slice(-3))
+    expect(cut).toEqual([0x1d, 0x56, 0x01])
+    expect(cut).not.toContain(0x42)
   })
 
   it('toggles bold around the total', () => {
@@ -169,7 +176,7 @@ describe('escpos encoder', () => {
   it('prints copies with a SALINAN label and one cut per copy', () => {
     const bytes = encodeEscPos(fixture(), { paper: 58, copies: 2 })
     const hex = toHex(bytes)
-    const cutCount = hex.split('1d 56 42 00').length - 1
+    const cutCount = hex.split('1d 56 01').length - 1
     expect(cutCount).toBe(2)
     expect(hex).toContain('53 41 4c 49 4e 41 4e')
   })

@@ -152,7 +152,7 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Status F3.1**: `packages/printing` sudah ada — model struk netral, layout 32/48 karakter, format rupiah/qty/tanggal, renderer ESC/POS (CP850, bold, align, potong, cash drawer, salinan), dan golden test byte. Struk HTML di app memakai model yang sama.
 
-**Status F3.2**: halaman `/pengaturan` menyimpan konfigurasi printer per device (SQLite `settings`), transport WebUSB dan Web Serial, test print untuk 58/80 mm, mode HTML fallback, serta tombol buka laci kas. Belum diuji pada printer fisik di lingkungan pengembangan.
+**Status F3.2**: halaman `/pengaturan` menyimpan konfigurasi printer per device (SQLite `settings`), transport WebUSB dan Web Serial, test print untuk 58/80 mm, mode HTML fallback, serta tombol buka laci kas. Di Linux, WebUSB memerlukan `sudo modprobe -r usblp` agar Chrome bisa claim interface; printer Caysn `4b43:3538` sudah terverifikasi cetak 58 mm. Perintah potong memakai `GS V 1` karena varian `GS V B 0` membuat sebagian printer clone mencetak huruf "B". 80 mm belum diuji pada perangkat fisik.
 
 **Status F3.3**: refund parsial per item sudah ada — tabel `refunds`/`refund_items`, stok kembali lewat `stock_movements`, kas shift dikurangi untuk refund tunai, outbox `sale.refund`, dan transaksi yang sudah direfund tidak bisa di-void.
 
