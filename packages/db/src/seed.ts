@@ -7,13 +7,19 @@ export const DEMO_USER_ID = '01900000-0000-7000-8000-000000000003'
 export const DEMO_DEVICE_ID = '01900000-0000-7000-8000-000000000005'
 export const DEMO_TAX_RATE_ID = '01900000-0000-7000-8000-000000000006'
 
-const CATEGORY_IDS = {
+export const CATEGORY_IDS = {
   sembako: '01900000-0000-7000-8000-000000000010',
   minuman: '01900000-0000-7000-8000-000000000011',
   rumahTangga: '01900000-0000-7000-8000-000000000012',
 } as const
 
-interface SeedVariant {
+export const CATEGORIES = [
+  { key: 'sembako', name: 'Sembako', sortOrder: 1 },
+  { key: 'minuman', name: 'Minuman', sortOrder: 2 },
+  { key: 'rumahTangga', name: 'Rumah Tangga', sortOrder: 3 },
+] as const
+
+export interface SeedVariant {
   readonly name: string
   readonly sku: string
   readonly barcode: string
@@ -22,7 +28,7 @@ interface SeedVariant {
   readonly stock: number
 }
 
-interface SeedProduct {
+export interface SeedProduct {
   readonly name: string
   readonly sku: string
   readonly barcode: string
@@ -34,7 +40,7 @@ interface SeedProduct {
   readonly variants?: readonly SeedVariant[]
 }
 
-const PRODUCTS: readonly SeedProduct[] = [
+export const PRODUCTS: readonly SeedProduct[] = [
   {
     name: 'Beras Premium 5 kg',
     sku: 'BRS-5',
@@ -273,11 +279,11 @@ const PRODUCTS: readonly SeedProduct[] = [
   },
 ]
 
-function productId(index: number): string {
+export function productId(index: number): string {
   return `01900000-0000-7000-8000-${String(101 + index).padStart(12, '0')}`
 }
 
-function variantId(index: number, variantIndex: number): string {
+export function variantId(index: number, variantIndex: number): string {
   return `01900000-0000-7000-8000-${String(201 + index * 10 + variantIndex).padStart(12, '0')}`
 }
 
@@ -390,17 +396,12 @@ export async function seedDemoData(
       updated_at: now,
     })
 
-    const categoryRows = [
-      { id: CATEGORY_IDS.sembako, name: 'Sembako', sort_order: 1 },
-      { id: CATEGORY_IDS.minuman, name: 'Minuman', sort_order: 2 },
-      { id: CATEGORY_IDS.rumahTangga, name: 'Rumah Tangga', sort_order: 3 },
-    ]
-    for (const category of categoryRows) {
+    for (const category of CATEGORIES) {
       await insertRow(tx, 'categories', {
-        id: category.id,
+        id: CATEGORY_IDS[category.key],
         business_id: DEMO_BUSINESS_ID,
         name: category.name,
-        sort_order: category.sort_order,
+        sort_order: category.sortOrder,
         parent_id: null,
         created_at: now,
         updated_at: now,

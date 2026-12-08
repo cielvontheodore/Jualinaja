@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F2 selesai; F3 web selesai**. POS berjalan offline di SQLite/OPFS: tunai & split tender (QRIS/kartu/transfer/e-wallet), diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, antrean sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Web Serial + laci kas, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta kelola produk dan label barcode 38×21 mm. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil, 80 mm belum diuji. Sync jaringan belum ada. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F2 selesai; F3 web selesai; F4.1 backend data layer**. POS berjalan offline di SQLite/OPFS: tunai & split tender (QRIS/kartu/transfer/e-wallet), diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, antrean sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Web Serial + laci kas, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta kelola produk dan label barcode 38×21 mm. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil, 80 mm belum diuji. F4.1 menambahkan skema Postgres, migrasi, seed, repository katalog, `change_log`, dan health check database. Auth, pairing, dan sync jaringan belum. Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 
@@ -24,12 +24,21 @@ Prasyarat: Node 24+, pnpm 10+, Docker (untuk Postgres/MinIO/Mailpit).
 ```bash
 pnpm install
 pnpm infra:up
+pnpm db:server:migrate   # migrasi Postgres (DATABASE_URL default localhost)
 pnpm dev
 ```
 
 - App: http://localhost:5173
 - API: http://localhost:3000/health/live
+- Kesiapan API + database: http://localhost:3000/health/ready
 - Mailpit: http://localhost:8025
+
+Seed data server (opsional):
+
+```bash
+DATABASE_URL=postgres://jualinaja:jualinaja@localhost:5432/jualinaja \
+  pnpm --filter @jualinaja/db-server db:migrate --seed
+```
 
 Perintah lain:
 
@@ -49,6 +58,7 @@ apps/app       React SPA (POS, katalog, laporan)
 apps/api       Fastify API
 packages/core  domain murni: uang, pajak, keranjang, order
 packages/db    skema SQLite + migrasi + repository + driver Node/web
+packages/db-server skema Postgres + migrasi + seed + repository server
 packages/sync  kontrak command & outbox sync
 packages/shared tipe & skema Zod lintas client/server
 docs/          arsitektur, fitur, fungsionalitas, rencana

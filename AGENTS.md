@@ -6,7 +6,7 @@ Panduan untuk agent dan kontributor. Baca ini sebelum mengubah kode.
 
 F1 (domain core + database lokal) selesai: `packages/core` mencakup uang, pajak, keranjang, state machine order, split tender, shift, UUIDv7, dan nomor order. `packages/db` punya skema SQLite, migrasi, driver Node (`node:sqlite`) dan web (sqlite-wasm + OPFS + Web Locks), repository katalog/order/shift, event bus, dan seed 20 produk. `packages/sync` punya kontrak command dan outbox dengan backoff.
 
-F2 (POS inti) berjalan: POS membaca katalog lokal, memilih varian, menerima scan barcode HID, membuka/menutup shift, mencatat kas masuk/keluar, menerima tunai dan split tender manual (QRIS/kartu/transfer/e-wallet), memberi diskon item/pesanan dan catatan, memvoid transaksi beserta pengembalian stok, menahan/melanjutkan pesanan, mencetak struk HTML 80mm, menampilkan riwayat, dan memperlihatkan antrean outbox. F3 web selesai: renderer ESC/POS 58/80 mm, transport WebUSB/Web Serial, test print, pengaturan printer per device, refund parsial per item, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta halaman `/produk` untuk tambah/edit/nonaktifkan produk dan cetak label barcode. Varian masih read-only. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil pada Caysn, 80 mm belum diuji. Belum ada sync jaringan atau backend penuh. Modifier ditunda ke v1.1.
+F2 (POS inti) berjalan: POS membaca katalog lokal, memilih varian, menerima scan barcode HID, membuka/menutup shift, mencatat kas masuk/keluar, menerima tunai dan split tender manual (QRIS/kartu/transfer/e-wallet), memberi diskon item/pesanan dan catatan, memvoid transaksi beserta pengembalian stok, menahan/melanjutkan pesanan, mencetak struk HTML 80mm, menampilkan riwayat, dan memperlihatkan antrean outbox. F3 web selesai: renderer ESC/POS 58/80 mm, transport WebUSB/Web Serial, test print, pengaturan printer per device, refund parsial per item, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta halaman `/produk` untuk tambah/edit/nonaktifkan produk dan cetak label barcode. Varian masih read-only. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil pada Caysn, 80 mm belum diuji. F4 mulai: `packages/db-server` (skema Postgres, migrasi, seed, repository katalog, `change_log`) dan API readiness database; auth, pairing, dan sync jaringan belum. Modifier ditunda ke v1.1.
 
 ## Perintah
 
@@ -21,6 +21,8 @@ pnpm typecheck
 pnpm lint
 pnpm build
 pnpm db:generate       # generate migrasi dari packages/db/src/schema.ts
+pnpm db:server:generate # generate migrasi Postgres dari packages/db-server/src/schema.ts
+pnpm db:server:migrate  # jalankan migrasi Postgres (butuh DATABASE_URL)
 ```
 
 ## Batas paket
@@ -28,6 +30,7 @@ pnpm db:generate       # generate migrasi dari packages/db/src/schema.ts
 - `packages/core` tidak boleh mengimpor React, Drizzle, DOM, atau API platform.
 - `apps/app` tidak boleh mengimpor Drizzle langsung; lewat repository di `packages/db`.
 - `apps/api` tidak boleh mengimpor kode client.
+- `packages/db-server` hanya untuk server/API; `apps/app` tidak boleh mengimpornya.
 - `packages/shared` hanya tipe, skema Zod, dan konstanta tanpa efek samping.
 
 ## Aturan domain

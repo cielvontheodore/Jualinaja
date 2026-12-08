@@ -1,0 +1,165 @@
+import { and, asc, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm'
+import type { ServerOrm } from '../database.ts'
+import { businesses, categories, products, productVariants } from '../schema.ts'
+
+export interface ServerVariant {
+  readonly id: string
+  readonly name: string
+  readonly sku: string | null
+  readonly barcode: string | null
+  readonly price: number
+  readonly costPrice: number
+  readonly stock: number
+  readonly isDefault: boolean
+}
+
+export interface ServerProduct {
+  readonly id: string
+  readonly name: string
+  readonly sku: string | null
+  readonly barcode: string | null
+  readonly unit: string
+  readonly price: number
+  readonly costPrice: number
+  readonly stock: number
+  readonly trackStock: boolean
+  readonly categoryId: string | null
+  readonly categoryName: string | null
+  readonly version: number
+  readonly variants: readonly ServerVariant[]
+}
+
+export interface ListServerProductsInput {
+  readonly businessId: string
+  readonly outletId: string
+  readonly query?: string
+}
+
+export async function listServerProducts(
+  orm: ServerOrm,
+  input: ListServerProductsInput,
+): Promise<ServerProduct[]> {
+  const stock = sql<number>`coalesce((
+    select sum(sl.qty)
+    from stock_levels sl
+    where sl.product_id = products.id
+      and sl.outlet_id = ${input.outletId}
+  ), 0)`
+
+  const categoryName = sql<string | null>`(
+    select c.name
+    from categories c
+    where c.id = products.category_id
+  )`
+
+  const conditions: SQL[] = [
+    eq(products.businessId, input.businessId),
+    eq(products.isActive, true),
+    isNull(products.deletedAt),
+  ]
+
+  const needle = input.query?.trim()
+  if (needle) {
+    const pattern = `%${needle}%`
+    const search = or(
+      ilike(products.name, pattern),
+      ilike(products.sku, pattern),
+      ilike(products.barcode, pattern),
+    )
+    if (search) conditions.push(search)
+  }
+
+  const rows = await orm
+    .select({
+      id: products.id,
+      name: products.name,
+      sku: products.sku,
+      barcode: products.barcode,
+      unit: products.unit,
+      price: products.sellPrice,
+      costPrice: products.costPrice,
+      stock,
+      trackStock: products.trackStock,
+      categoryId: products.categoryId,
+      categoryName,
+      version: products.version,
+    })
+    .from(products)
+    .where(and(...conditions))
+    .orderBy(asc(products.sortOrder), asc(products.name))
+
+  if (rows.length === 0) return []
+
+  const variantRows = await orm
+    .select({
+      id: productVariants.id,
+      productId: productVariants.productId,
+      name: productVariants.name,
+      sku: productVariants.sku,
+      barcode: productVariants.barcode,
+      price: productVariants.sellPrice,
+      costPrice: productVariants.costPrice,
+      isDefault: productVariants.isDefault,
+      stock: sql<number>`coalesce((
+        select sum(sl.qty)
+        from stock_levels sl
+        where sl.variant_id = product_variants.id
+          and sl.outlet_id = ${input.outletId}
+      ), 0)`,
+    })
+    .from(productVariants)
+    .where(
+      and(
+        inArray(
+          productVariants.productId,
+          rows.map((row) => row.id),
+        ),
+        isNull(productVariants.deletedAt),
+      ),
+    )
+    .orderBy(asc(productVariants.sortOrder), asc(productVariants.name))
+
+  const variantsByProduct = new Map<string, ServerVariant[]>()
+  for (const variant of variantRows) {
+    const list = variantsByProduct.get(variant.productId) ?? []
+    list.push({
+      id: variant.id,
+      name: variant.name,
+      sku: variant.sku,
+      barcode: variant.barcode,
+      price: variant.price,
+      costPrice: variant.costPrice,
+      stock: variant.stock,
+      isDefault: variant.isDefault,
+    })
+    variantsByProduct.set(variant.productId, list)
+  }
+
+  return rows.map((row) => ({ ...row, variants: variantsByProduct.get(row.id) ?? [] }))
+}
+
+export async function listServerCategories(orm: ServerOrm, businessId: string) {
+  return orm
+    .select({
+      id: categories.id,
+      name: categories.name,
+      sortOrder: categories.sortOrder,
+    })
+    .from(categories)
+    .where(and(eq(categories.businessId, businessId), isNull(categories.deletedAt)))
+    .orderBy(asc(categories.sortOrder), asc(categories.name))
+}
+
+export async function getServerBusiness(orm: ServerOrm, businessId: string) {
+  const [business] = await orm
+    .select({
+      id: businesses.id,
+      name: businesses.name,
+      currency: businesses.currency,
+      timezone: businesses.timezone,
+    })
+    .from(businesses)
+    .where(and(eq(businesses.id, businessId), isNull(businesses.deletedAt)))
+    .limit(1)
+  return business ?? null
+}

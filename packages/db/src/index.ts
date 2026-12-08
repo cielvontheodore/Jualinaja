@@ -74,10 +74,17 @@ export {
 } from './repositories/shifts.ts'
 export type { SeedOptions, SeedResult } from './seed.ts'
 export {
+  CATEGORIES as SEED_CATEGORIES,
+  CATEGORY_IDS as SEED_CATEGORY_IDS,
   DEMO_BUSINESS_ID,
   DEMO_DEVICE_ID,
   DEMO_OUTLET_ID,
   DEMO_TAX_RATE_ID,
   DEMO_USER_ID,
+  PRODUCTS as SEED_PRODUCTS,
+  productId as seedProductId,
+  type SeedProduct,
+  type SeedVariant,
   seedDemoData,
+  variantId as seedVariantId,
 } from './seed.ts'

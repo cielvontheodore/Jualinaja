@@ -189,6 +189,8 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Risiko**: sync adalah komponen paling kompleks → timebox, prioritaskan `sale.create` + `catalog.upsert` + `stock.adjust`; command lain menyusul.
 
+**Status F4.1**: `packages/db-server` menyimpan skema Postgres (mirror SQLite), migrasi Drizzle, seed demo, repository katalog, `change_log`, dan `mutation_log`. API memakai pool `pg`, menjalankan migrasi saat startup (`DB_AUTO_MIGRATE`), menyediakan `/health/ready` dengan status database, dan seed opsional lewat `DB_SEED=true` atau CLI `--seed`. Auth, pairing device, endpoint sync, dan UI sync belum.
+
 ---
 
 ### F5 — Inventori (minggu 11–12)
