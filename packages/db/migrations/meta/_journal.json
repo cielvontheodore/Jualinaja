@@ -50,6 +50,13 @@
       "when": 1796804488676,
       "tag": "0006_hard_hitman",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796809998643,
+      "tag": "0007_wealthy_gargoyle",
+      "breakpoints": true
     }
   ]
 }

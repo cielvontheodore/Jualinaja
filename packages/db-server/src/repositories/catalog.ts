@@ -24,6 +24,9 @@ export interface ServerProduct {
   readonly stock: number
   readonly trackStock: boolean
   readonly lowStockThreshold: number
+  readonly taxRateId: string | null
+  readonly taxBps: number
+  readonly taxInclusive: boolean
   readonly categoryId: string | null
   readonly categoryName: string | null
   readonly version: number
@@ -82,6 +85,9 @@ export async function listServerProducts(
       stock,
       trackStock: products.trackStock,
       lowStockThreshold: products.lowStockThreshold,
+      taxRateId: products.taxRateId,
+      taxBps: sql<number>`coalesce((select tr.rate_bps from tax_rates tr where tr.id = products.tax_rate_id), 0)`,
+      taxInclusive: sql<boolean>`coalesce((select tr.is_inclusive from tax_rates tr where tr.id = products.tax_rate_id), false)`,
       categoryId: products.categoryId,
       categoryName,
       version: products.version,
@@ -137,7 +143,12 @@ export async function listServerProducts(
     variantsByProduct.set(variant.productId, list)
   }
 
-  return rows.map((row) => ({ ...row, variants: variantsByProduct.get(row.id) ?? [] }))
+  return rows.map((row) => ({
+    ...row,
+    taxBps: Number(row.taxBps) || 0,
+    taxInclusive: Boolean(row.taxInclusive),
+    variants: variantsByProduct.get(row.id) ?? [],
+  }))
 }
 
 export async function listServerCategories(orm: ServerOrm, businessId: string) {

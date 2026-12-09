@@ -10,6 +10,7 @@ import {
   settings,
   stockLevels,
   subscribeSyncEvents,
+  taxRates,
   users,
 } from '@jualinaja/db-server'
 import { syncCommandSchema } from '@jualinaja/shared'
@@ -144,6 +145,7 @@ export function registerSyncRoutes(app: FastifyInstance): void {
       levelRows,
       cursorRows,
       business,
+      taxRows,
     ] = await Promise.all([
       listServerProducts(orm, {
         businessId: device.businessId,
@@ -197,6 +199,17 @@ export function registerSyncRoutes(app: FastifyInstance): void {
         .from(changeLog)
         .where(eq(changeLog.businessId, device.businessId)),
       getServerBusiness(orm, device.businessId),
+      orm
+        .select({
+          id: taxRates.id,
+          name: taxRates.name,
+          rateBps: taxRates.rateBps,
+          isInclusive: taxRates.isInclusive,
+          isDefault: taxRates.isDefault,
+          version: taxRates.version,
+        })
+        .from(taxRates)
+        .where(eq(taxRates.businessId, device.businessId)),
     ])
 
     return {
@@ -209,6 +222,7 @@ export function registerSyncRoutes(app: FastifyInstance): void {
       users: userRows,
       settings: settingRows,
       stockLevels: levelRows,
+      taxRates: taxRows,
     }
   })
 }

@@ -3,6 +3,7 @@ import { Cable, Check, ImagePlus, Loader2, Printer, QrCode, Trash2, Usb } from '
 import { useEffect, useState } from 'react'
 import { AuditSettings } from '../components/audit-settings'
 import { StoreSettings } from '../components/store-settings'
+import { TaxSettings } from '../components/tax-settings'
 import { UserSettings } from '../components/user-settings'
 import { formatDateTime } from '../lib/format'
 import {
@@ -497,6 +498,7 @@ export function SettingsPage() {
       </section>
 
       <StoreSettings />
+      <TaxSettings />
       <UserSettings />
       <AuditSettings />
     </div>

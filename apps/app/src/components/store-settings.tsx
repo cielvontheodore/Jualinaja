@@ -16,6 +16,12 @@ export function StoreSettings() {
   const [address, setAddress] = useState('')
   const [phone, setPhone] = useState('')
   const [rounding, setRounding] = useState(100)
+  const [qris, setQris] = useState(true)
+  const [card, setCard] = useState(false)
+  const [transfer, setTransfer] = useState(false)
+  const [ewallet, setEwallet] = useState(false)
+  const [footerNote, setFooterNote] = useState('')
+  const [showReturnPolicy, setShowReturnPolicy] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -26,6 +32,17 @@ export function StoreSettings() {
     setAddress(outlet.data.address ?? '')
     setPhone(outlet.data.phone ?? '')
     setRounding(outlet.data.roundingTo)
+    const settings = outlet.data.receiptSettings ?? {}
+    const methods =
+      (settings.paymentMethods as
+        | { qris?: boolean; card?: boolean; transfer?: boolean; ewallet?: boolean }
+        | undefined) ?? {}
+    setQris(methods.qris ?? true)
+    setCard(methods.card ?? false)
+    setTransfer(methods.transfer ?? false)
+    setEwallet(methods.ewallet ?? false)
+    setFooterNote(typeof settings.footerNote === 'string' ? settings.footerNote : '')
+    setShowReturnPolicy(settings.showReturnPolicy !== false)
   }, [outlet.data])
 
   async function handleSave() {
@@ -42,6 +59,12 @@ export function StoreSettings() {
         taxMode: outlet.data.taxMode,
         serviceChargeBps: outlet.data.serviceChargeBps,
         roundingTo: rounding,
+        receiptSettings: {
+          ...(outlet.data.receiptSettings ?? {}),
+          paymentMethods: { qris, card, transfer, ewallet },
+          footerNote: footerNote.trim(),
+          showReturnPolicy,
+        },
       })
       saveSession({
         ...SESSION,
@@ -160,6 +183,79 @@ export function StoreSettings() {
                 <option value={500}>Ke 500</option>
               </select>
             </label>
+
+            <div>
+              <p className="text-xs font-medium text-muted">Metode pembayaran aktif</p>
+              <div className="mt-2 flex flex-wrap gap-4 text-sm">
+                <label className="flex items-center gap-2 text-muted">
+                  <input type="checkbox" checked disabled className="size-4" />
+                  Tunai
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={qris}
+                    onChange={(event) => setQris(event.target.checked)}
+                    className="size-4 accent-[var(--color-accent)]"
+                  />
+                  QRIS
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={card}
+                    onChange={(event) => setCard(event.target.checked)}
+                    className="size-4 accent-[var(--color-accent)]"
+                  />
+                  Kartu
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={transfer}
+                    onChange={(event) => setTransfer(event.target.checked)}
+                    className="size-4 accent-[var(--color-accent)]"
+                  />
+                  Transfer
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={ewallet}
+                    onChange={(event) => setEwallet(event.target.checked)}
+                    className="size-4 accent-[var(--color-accent)]"
+                  />
+                  E-wallet
+                </label>
+              </div>
+              <p className="mt-1 text-[11px] text-faint">
+                Tunai selalu aktif. Metode lain muncul di dialog bayar bila dicentang.
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <label className="block">
+                <span className="text-xs font-medium text-muted">
+                  Catatan footer struk (opsional)
+                </span>
+                <input
+                  value={footerNote}
+                  onChange={(event) => setFooterNote(event.target.value)}
+                  maxLength={40}
+                  placeholder="IG @tokokami"
+                  className="mt-1 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-2 pb-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={showReturnPolicy}
+                  onChange={(event) => setShowReturnPolicy(event.target.checked)}
+                  className="size-4 accent-[var(--color-accent)]"
+                />
+                Tampilkan kebijakan tukar
+              </label>
+            </div>
 
             {notice && (
               <p

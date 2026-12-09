@@ -20,6 +20,8 @@ import {
   shiftClosePayloadSchema,
   shiftOpenPayloadSchema,
   stockAdjustPayloadSchema,
+  type TaxUpdatePayload,
+  taxUpdatePayloadSchema,
 } from '@jualinaja/shared'
 import { and, eq, sql } from 'drizzle-orm'
 import type { ActiveDevice } from '../repositories/devices.ts'
@@ -37,6 +39,7 @@ import {
   shifts,
   stockLevels,
   stockMovements,
+  taxRates,
   users,
 } from '../schema.ts'
 import { appendChangeLog } from './change-log.ts'
@@ -145,6 +148,7 @@ export async function handleCatalogUpsert(
     id: payload.product.id,
     businessId: payload.product.businessId,
     categoryId: payload.product.categoryId,
+    taxRateId: payload.product.taxRateId ?? null,
     name: payload.product.name,
     sku: payload.product.sku,
     barcode: payload.product.barcode,
@@ -279,6 +283,56 @@ export async function handleOutletUpdate(
   })
 
   return { outletId: payload.outlet.id, version: payload.outlet.version }
+}
+
+export async function handleTaxUpdate(
+  ctx: HandlerContext,
+  payload: TaxUpdatePayload,
+): Promise<Record<string, unknown>> {
+  const { tx, device, now } = ctx
+  assertBusiness(payload.taxRate.businessId, device)
+
+  const [existing] = await tx
+    .select()
+    .from(taxRates)
+    .where(eq(taxRates.id, payload.taxRate.id))
+    .limit(1)
+  if (!existing) throw new SyncCommandError('NOT_FOUND', 'Tarif pajak tidak ditemukan')
+  assertBusiness(existing.businessId, device)
+  if (payload.baseVersion !== existing.version) {
+    throw new SyncCommandError('CONFLICT', 'Tarif pajak sudah berubah di server', {
+      entity: 'tax_rate',
+      server: existing,
+      baseVersion: payload.baseVersion,
+    })
+  }
+  if (payload.taxRate.version !== existing.version + 1) {
+    throw new SyncCommandError('VALIDATION', 'Versi pajak baru tidak sesuai')
+  }
+
+  const values = {
+    name: payload.taxRate.name,
+    rateBps: payload.taxRate.rateBps,
+    isInclusive: payload.taxRate.isInclusive,
+    isDefault: payload.taxRate.isDefault,
+    version: payload.taxRate.version,
+    updatedAt: payload.taxRate.updatedAt,
+  }
+  await tx.update(taxRates).set(values).where(eq(taxRates.id, payload.taxRate.id))
+
+  await appendChangeLog(tx, {
+    businessId: device.businessId,
+    outletId: device.outletId,
+    entity: 'tax_rate',
+    rowId: payload.taxRate.id,
+    op: 'update',
+    version: payload.taxRate.version,
+    payload: { taxRate: { ...existing, ...values } },
+    deviceId: device.id,
+    now,
+  })
+
+  return { taxRateId: payload.taxRate.id, version: payload.taxRate.version }
 }
 
 export async function handleCatalogDelete(
@@ -838,6 +892,8 @@ export async function applyCommand(
       return handleCatalogUpsert(ctx, parse(catalogUpsertPayloadSchema, payload))
     case 'outlet.update':
       return handleOutletUpdate(ctx, parse(outletUpdatePayloadSchema, payload))
+    case 'tax.update':
+      return handleTaxUpdate(ctx, parse(taxUpdatePayloadSchema, payload))
     case 'catalog.delete':
       return handleCatalogDelete(ctx, parse(catalogDeletePayloadSchema, payload))
     case 'stock.adjust':

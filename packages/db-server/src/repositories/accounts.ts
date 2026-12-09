@@ -1,7 +1,7 @@
 import { uuidv7 } from '@jualinaja/core'
 import { and, eq, isNull } from 'drizzle-orm'
 import type { ServerOrm } from '../database.ts'
-import { businesses, memberships, outlets, users } from '../schema.ts'
+import { businesses, memberships, outlets, taxRates, users } from '../schema.ts'
 
 export interface OwnerContext {
   readonly userId: string
@@ -102,6 +102,18 @@ export async function onboardOwner(
       roundingTo: 100,
       receiptSettings: {},
       isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    await tx.insert(taxRates).values({
+      id: uuidv7(now + 3),
+      businessId,
+      name: 'Pajak',
+      rateBps: 0,
+      isInclusive: true,
+      isDefault: true,
+      version: 1,
       createdAt: now,
       updatedAt: now,
     })

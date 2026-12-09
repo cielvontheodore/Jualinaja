@@ -9,6 +9,7 @@ import {
   refundChangeSchema,
   shiftChangeSchema,
   stockMovementChangeSchema,
+  taxChangeSchema,
 } from '@jualinaja/shared'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
@@ -31,6 +32,7 @@ import {
   stockLevels,
   stockMovements,
   syncConflicts,
+  taxRates,
   users,
 } from '../schema.ts'
 
@@ -68,7 +70,7 @@ async function upsertProduct(
     id: product.id,
     businessId: product.businessId,
     categoryId: product.categoryId,
-    taxRateId: null,
+    taxRateId: product.taxRateId ?? null,
     name: product.name,
     sku: product.sku,
     barcode: product.barcode,
@@ -94,6 +96,7 @@ async function upsertProduct(
       target: products.id,
       set: {
         categoryId: values.categoryId,
+        taxRateId: values.taxRateId,
         name: values.name,
         sku: values.sku,
         barcode: values.barcode,
@@ -341,6 +344,22 @@ async function applyRefund(orm: Orm, change: SyncChangeInput): Promise<void> {
   }
 }
 
+async function applyTaxRate(orm: Orm, change: SyncChangeInput): Promise<void> {
+  const parsed = taxChangeSchema.parse(change.payload)
+  const taxRate = parsed.taxRate
+  await orm
+    .update(taxRates)
+    .set({
+      name: taxRate.name,
+      rateBps: taxRate.rateBps,
+      isInclusive: taxRate.isInclusive,
+      isDefault: taxRate.isDefault,
+      version: taxRate.version,
+      updatedAt: taxRate.updatedAt,
+    })
+    .where(eq(taxRates.id, taxRate.id))
+}
+
 async function applyShift(orm: Orm, change: SyncChangeInput): Promise<void> {
   const payload = shiftChangeSchema.parse(change.payload)
   const [existing] = await orm
@@ -436,6 +455,9 @@ export async function applySyncChange(database: Database, change: SyncChangeInpu
       case 'outlet':
         await applyOutlet(orm, change)
         return
+      case 'tax_rate':
+        await applyTaxRate(orm, change)
+        return
       case 'stock_movement': {
         const movement = stockMovementChangeSchema.parse(change.payload)
         await applyStockMovement(orm, change.businessId, movement)
@@ -499,6 +521,7 @@ export interface BootstrapPayload {
     readonly stock: number
     readonly trackStock: boolean
     readonly lowStockThreshold: number
+    readonly taxRateId: string | null
     readonly categoryId: string | null
     readonly version: number
     readonly variants: ReadonlyArray<{
@@ -523,6 +546,14 @@ export interface BootstrapPayload {
     readonly key: string
     readonly value: unknown
     readonly updatedAt: number
+  }>
+  readonly taxRates: ReadonlyArray<{
+    readonly id: string
+    readonly name: string
+    readonly rateBps: number
+    readonly isInclusive: boolean
+    readonly isDefault: boolean
+    readonly version: number
   }>
 }
 
@@ -615,6 +646,33 @@ export async function applyBootstrap(
         })
     }
 
+    for (const taxRate of payload.taxRates) {
+      await orm
+        .insert(taxRates)
+        .values({
+          id: taxRate.id,
+          businessId: business?.id ?? '',
+          name: taxRate.name,
+          rateBps: taxRate.rateBps,
+          isInclusive: taxRate.isInclusive,
+          isDefault: taxRate.isDefault,
+          version: taxRate.version,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: taxRates.id,
+          set: {
+            name: taxRate.name,
+            rateBps: taxRate.rateBps,
+            isInclusive: taxRate.isInclusive,
+            isDefault: taxRate.isDefault,
+            version: taxRate.version,
+            updatedAt: now,
+          },
+        })
+    }
+
     for (const category of payload.categories) {
       await orm
         .insert(categories)
@@ -641,6 +699,7 @@ export async function applyBootstrap(
           id: product.id,
           businessId: business?.id ?? '',
           categoryId: product.categoryId,
+          taxRateId: product.taxRateId,
           name: product.name,
           sku: product.sku,
           barcode: product.barcode,

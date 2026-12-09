@@ -29,6 +29,7 @@ interface FormState {
   sku: string
   barcode: string
   trackStock: boolean
+  taxable: boolean
   lowStockThreshold: string
   initialStock: string
 }
@@ -43,6 +44,7 @@ function emptyForm(): FormState {
     sku: '',
     barcode: '',
     trackStock: true,
+    taxable: true,
     lowStockThreshold: '5',
     initialStock: '0',
   }
@@ -58,6 +60,7 @@ function formFrom(product: CatalogProduct): FormState {
     sku: product.sku ?? '',
     barcode: product.barcode ?? '',
     trackStock: product.trackStock,
+    taxable: product.taxRateId !== null,
     lowStockThreshold: String(product.lowStockThreshold),
     initialStock: '0',
   }
@@ -155,6 +158,7 @@ export function ProductDialog({
           sellPrice,
           costPrice,
           trackStock: form.trackStock,
+          taxable: form.taxable,
           lowStockThreshold,
           userId: SESSION.userId,
         })
@@ -171,6 +175,7 @@ export function ProductDialog({
           sellPrice,
           costPrice,
           trackStock: form.trackStock,
+          taxable: form.taxable,
           lowStockThreshold,
           initialStock,
           userId: SESSION.userId,
@@ -327,6 +332,15 @@ export function ProductDialog({
               className="size-4 accent-[var(--color-accent)]"
             />
             Lacak stok
+          </label>
+          <label className="flex items-center gap-2.5 self-end pb-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={form.taxable}
+              onChange={(event) => update('taxable', event.target.checked)}
+              className="size-4 accent-[var(--color-accent)]"
+            />
+            Kena pajak default
           </label>
         </div>
 

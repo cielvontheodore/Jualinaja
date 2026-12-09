@@ -257,6 +257,7 @@ export const taxRates = pgTable(
     rateBps: integer('rate_bps').notNull().default(0),
     isInclusive: boolean('is_inclusive').notNull().default(true),
     isDefault: boolean('is_default').notNull().default(false),
+    version: integer('version').notNull().default(1),
     createdAt: epoch('created_at').notNull(),
     updatedAt: epoch('updated_at').notNull(),
   },

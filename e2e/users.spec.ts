@@ -19,5 +19,5 @@ test('tambah kasir dengan PIN, ganti kasir, dan audit tercatat', async ({ page }
   await expect(page.getByText('Sari').first()).toBeVisible()
 
   await page.goto('/pengaturan')
-  await expect(page.getByText('Tambah pengguna')).toBeVisible()
+  await expect(page.locator('li').filter({ hasText: 'Tambah pengguna' })).toBeVisible()
 })

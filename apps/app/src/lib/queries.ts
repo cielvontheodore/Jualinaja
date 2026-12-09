@@ -9,6 +9,7 @@ import {
   type CreateProductInput,
   createProduct,
   getActiveShift,
+  getDefaultTaxRate,
   getInventoryValue,
   getOrderDetail,
   getOutlet,
@@ -41,8 +42,10 @@ import {
   type StockCountItem,
   type StockMovementRow,
   type StoredConflict,
+  type TaxRateSettings,
   type TopProductRow,
   type UpdateProductInput,
+  updateDefaultTaxRate,
   updateOutlet,
   updateProduct,
 } from '@jualinaja/db'
@@ -71,6 +74,7 @@ export const queryKeys = {
   localUsers: ['local-users', SESSION.businessId] as const,
   auditLogs: ['audit-logs', SESSION.businessId] as const,
   outlet: ['outlet', SESSION.outletId] as const,
+  taxRate: ['tax-rate', SESSION.businessId] as const,
 }
 
 export function usePrinterConfig() {
@@ -185,6 +189,43 @@ export function useArchiveProduct() {
   })
 }
 
+export function useDefaultTaxRate() {
+  return useQuery<TaxRateSettings | null>({
+    queryKey: queryKeys.taxRate,
+    queryFn: async () => {
+      const database = await getDatabase()
+      return getDefaultTaxRate(database, SESSION.businessId)
+    },
+  })
+}
+
+export function useUpdateTaxRate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: {
+      readonly taxRateId: string
+      readonly baseVersion: number
+      readonly name: string
+      readonly rateBps: number
+      readonly isInclusive: boolean
+    }) => {
+      const database = await getDatabase()
+      return updateDefaultTaxRate(database, {
+        businessId: SESSION.businessId,
+        userId: SESSION.userId,
+        ...input,
+      })
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.taxRate }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.catalog }),
+        queryClient.invalidateQueries({ queryKey: ['outbox'] }),
+      ])
+    },
+  })
+}
+
 export function useOutletSettings() {
   return useQuery<OutletSettings | null>({
     queryKey: queryKeys.outlet,
@@ -206,6 +247,7 @@ export function useUpdateOutlet() {
       readonly taxMode: 'inclusive' | 'exclusive'
       readonly serviceChargeBps: number
       readonly roundingTo: number
+      readonly receiptSettings?: Record<string, unknown> | null
     }) => {
       const database = await getDatabase()
       return updateOutlet(database, {

@@ -1,0 +1,1 @@
+ALTER TABLE `tax_rates` ADD `version` integer DEFAULT 1 NOT NULL;

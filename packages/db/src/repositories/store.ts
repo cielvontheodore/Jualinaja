@@ -1,7 +1,7 @@
 import { uuidv7 } from '@jualinaja/core'
 import { and, eq } from 'drizzle-orm'
 import type { Database } from '../database.ts'
-import { outbox, outlets } from '../schema.ts'
+import { outbox, outlets, taxRates } from '../schema.ts'
 import { writeAudit } from './audit.ts'
 
 export interface UpdateOutletInput {
@@ -154,4 +154,127 @@ export async function updateOutlet(
   database.events.emit('products.changed')
   database.events.emit('outbox.changed')
   return result
+}
+
+export interface TaxRateSettings {
+  readonly id: string
+  readonly businessId: string
+  readonly name: string
+  readonly rateBps: number
+  readonly isInclusive: boolean
+  readonly isDefault: boolean
+  readonly version: number
+}
+
+export async function getDefaultTaxRate(
+  database: Database,
+  businessId: string,
+): Promise<TaxRateSettings | null> {
+  const [row] = await database.orm
+    .select({
+      id: taxRates.id,
+      businessId: taxRates.businessId,
+      name: taxRates.name,
+      rateBps: taxRates.rateBps,
+      isInclusive: taxRates.isInclusive,
+      isDefault: taxRates.isDefault,
+      version: taxRates.version,
+    })
+    .from(taxRates)
+    .where(and(eq(taxRates.businessId, businessId), eq(taxRates.isDefault, true)))
+    .limit(1)
+  return row ?? null
+}
+
+export interface UpdateTaxRateInput {
+  readonly businessId: string
+  readonly taxRateId: string
+  readonly baseVersion: number
+  readonly name: string
+  readonly rateBps: number
+  readonly isInclusive: boolean
+  readonly userId: string
+  readonly now?: number
+}
+
+export async function updateDefaultTaxRate(
+  database: Database,
+  input: UpdateTaxRateInput,
+): Promise<TaxRateSettings> {
+  const name = input.name.trim()
+  if (name.length === 0) throw new Error('Nama pajak wajib diisi')
+  if (!Number.isInteger(input.rateBps) || input.rateBps < 0 || input.rateBps > 10_000) {
+    throw new Error('Tarif pajak tidak valid')
+  }
+  const now = input.now ?? Date.now()
+
+  return database.transaction(async (tx) => {
+    const [existing] = await tx.orm
+      .select()
+      .from(taxRates)
+      .where(and(eq(taxRates.id, input.taxRateId), eq(taxRates.businessId, input.businessId)))
+      .limit(1)
+    if (!existing) throw new Error('Tarif pajak tidak ditemukan')
+    if (existing.version !== input.baseVersion) {
+      throw new Error('Tarif pajak sudah berubah. Muat ulang dulu.')
+    }
+
+    const version = existing.version + 1
+    await tx.orm
+      .update(taxRates)
+      .set({
+        name,
+        rateBps: input.rateBps,
+        isInclusive: input.isInclusive,
+        version,
+        updatedAt: now,
+      })
+      .where(eq(taxRates.id, input.taxRateId))
+
+    await tx.orm.insert(outbox).values({
+      id: uuidv7(now),
+      businessId: input.businessId,
+      mutationId: `tax-${input.taxRateId}-${version}`,
+      type: 'tax.update',
+      payload: {
+        baseVersion: input.baseVersion,
+        taxRate: {
+          id: input.taxRateId,
+          businessId: input.businessId,
+          name,
+          rateBps: input.rateBps,
+          isInclusive: input.isInclusive,
+          isDefault: existing.isDefault,
+          version,
+          updatedAt: now,
+        },
+      },
+      status: 'pending',
+      attempts: 0,
+      lastError: null,
+      nextRetryAt: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    await writeAudit(tx.orm, {
+      businessId: input.businessId,
+      userId: input.userId,
+      action: 'tax.update',
+      entity: 'tax_rate',
+      entityId: input.taxRateId,
+      detail: { name, rateBps: input.rateBps, isInclusive: input.isInclusive },
+      now,
+    })
+
+    return {
+      id: input.taxRateId,
+      businessId: input.businessId,
+      name,
+      rateBps: input.rateBps,
+      isInclusive: input.isInclusive,
+      isDefault: existing.isDefault,
+      version,
+    }
+  })
 }

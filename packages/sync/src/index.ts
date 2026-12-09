@@ -6,6 +6,7 @@ export const SYNC_COMMANDS = [
   'catalog.upsert',
   'catalog.delete',
   'outlet.update',
+  'tax.update',
   'stock.adjust',
   'shift.open',
   'shift.close',

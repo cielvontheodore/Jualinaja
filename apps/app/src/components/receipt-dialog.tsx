@@ -3,7 +3,7 @@ import { Download, MessageCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { formatDateTime, formatRupiah } from '../lib/format'
 import { printReceipt } from '../lib/printer'
-import { useOrderDetail, usePrinterConfig } from '../lib/queries'
+import { useOrderDetail, useOutletSettings, usePrinterConfig } from '../lib/queries'
 import { toReceiptDocument } from '../lib/receipt'
 import { Modal } from './modal'
 
@@ -38,7 +38,8 @@ function ReceiptRow({
 export function ReceiptDialog({ orderId, onClose }: ReceiptDialogProps) {
   const detail = useOrderDetail(orderId)
   const order = detail.data
-  const receipt = order ? toReceiptDocument(order) : null
+  const outlet = useOutletSettings()
+  const receipt = order ? toReceiptDocument(order, outlet.data?.receiptSettings ?? null) : null
   const printerConfig = usePrinterConfig()
   const [printing, setPrinting] = useState(false)
   const [printError, setPrintError] = useState<string | null>(null)

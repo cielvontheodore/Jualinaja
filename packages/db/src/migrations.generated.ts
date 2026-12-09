@@ -33,4 +33,8 @@ export const migrations: readonly Migration[] = [
     id: '0006_hard_hitman',
     sql: 'ALTER TABLE `outlets` ADD `version` integer DEFAULT 1 NOT NULL;',
   },
+  {
+    id: '0007_wealthy_gargoyle',
+    sql: 'ALTER TABLE `tax_rates` ADD `version` integer DEFAULT 1 NOT NULL;',
+  },
 ]

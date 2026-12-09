@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getDatabase } from '../db'
 import { cn } from '../lib/cn'
 import { formatRupiah } from '../lib/format'
-import { queryKeys, useQrisConfig } from '../lib/queries'
+import { queryKeys, useOutletSettings, useQrisConfig } from '../lib/queries'
 import { SESSION } from '../lib/session'
 import { Modal } from './modal'
 import { useShift } from './shift-context'
@@ -62,6 +62,7 @@ function quickCashOptions(amount: number): number[] {
 export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: PaymentDialogProps) {
   const { shift } = useShift()
   const qrisConfig = useQrisConfig()
+  const outlet = useOutletSettings()
   const queryClient = useQueryClient()
   const [cash, setCash] = useState('')
   const [nonCash, setNonCash] = useState<NonCashPayment[]>([])
@@ -95,6 +96,22 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
   const cashReady = due === 0 || cashTendered >= due
   const canSubmit = shift !== null && !overpaidNonCash && nonCashValid && cashReady
   const options = useMemo(() => quickCashOptions(Math.max(0, due)), [due])
+  const enabledMethods = useMemo(() => {
+    const settings = outlet.data?.receiptSettings as
+      | {
+          paymentMethods?: {
+            qris?: boolean
+            card?: boolean
+            transfer?: boolean
+            ewallet?: boolean
+          }
+        }
+      | undefined
+    const configured = settings?.paymentMethods
+    return (['qris', 'card', 'transfer', 'ewallet'] as const).filter((method) =>
+      configured ? configured[method] === true : method === 'qris',
+    )
+  }, [outlet.data])
 
   function addNonCash(method: NonCashMethod) {
     const remaining = pricing.total - nonCashTotal
@@ -310,7 +327,7 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          {(['qris', 'card', 'transfer', 'ewallet'] as const).map((method) => {
+          {enabledMethods.map((method) => {
             const Icon = methodIcon(method)
             const alreadyAdded =
               method === 'qris' && nonCash.some((payment) => payment.method === 'qris')

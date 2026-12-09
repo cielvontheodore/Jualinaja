@@ -27,8 +27,6 @@ test('QRIS statis tampil di pembayaran dan referensi tercetak', async ({ page })
   await page.locator('aside[aria-label="Pesanan"]').getByRole('button', { name: /Bayar/ }).click()
 
   const payment = page.getByRole('dialog')
-  await expect(payment.getByRole('button', { name: 'Transfer' })).toBeVisible()
-  await expect(payment.getByRole('button', { name: 'E-wallet' })).toBeVisible()
   await payment.getByRole('button', { name: 'QRIS', exact: true }).click()
   await expect(payment.getByAltText('QRIS merchant')).toBeVisible()
 

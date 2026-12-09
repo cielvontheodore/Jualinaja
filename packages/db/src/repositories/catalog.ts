@@ -24,6 +24,9 @@ export interface CatalogProduct {
   readonly stock: number
   readonly trackStock: boolean
   readonly lowStockThreshold: number
+  readonly taxRateId: string | null
+  readonly taxBps: number
+  readonly taxInclusive: boolean
   readonly description: string | null
   readonly categoryId: string | null
   readonly categoryName: string | null
@@ -89,6 +92,9 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
       stock,
       trackStock: products.trackStock,
       lowStockThreshold: products.lowStockThreshold,
+      taxRateId: products.taxRateId,
+      taxBps: sql<number>`coalesce((select tr.rate_bps from tax_rates tr where tr.id = products.tax_rate_id), 0)`,
+      taxInclusive: sql<number>`coalesce((select tr.is_inclusive from tax_rates tr where tr.id = products.tax_rate_id), 1)`,
       description: products.description,
       categoryId: products.categoryId,
       categoryName,
@@ -145,7 +151,12 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
     variantsByProduct.set(variant.productId, list)
   }
 
-  return rows.map((row) => ({ ...row, variants: variantsByProduct.get(row.id) ?? [] }))
+  return rows.map((row) => ({
+    ...row,
+    taxBps: Number(row.taxBps) || 0,
+    taxInclusive: Boolean(row.taxInclusive),
+    variants: variantsByProduct.get(row.id) ?? [],
+  }))
 }
 
 export async function listCategories(orm: Orm, businessId: string): Promise<CatalogCategory[]> {

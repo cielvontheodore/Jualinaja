@@ -136,6 +136,7 @@ export const taxRates = sqliteTable(
     rateBps: integer('rate_bps').notNull().default(0),
     isInclusive: integer('is_inclusive', { mode: 'boolean' }).notNull().default(true),
     isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+    version: integer('version').notNull().default(1),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
   },

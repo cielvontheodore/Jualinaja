@@ -18,14 +18,27 @@ function receiptStatus(order: OrderDetail): ReceiptStatus {
   return 'normal'
 }
 
-function receiptFooter(order: OrderDetail): readonly string[] {
+function receiptFooter(
+  order: OrderDetail,
+  settings?: Record<string, unknown> | null,
+): readonly string[] {
+  const lines: string[] = []
   if (order.refundTotal > 0 && order.refundTotal < order.total) {
-    return [`Refund sebagian: ${formatRupiah(order.refundTotal)}`, 'Terima kasih']
+    lines.push(`Refund sebagian: ${formatRupiah(order.refundTotal)}`)
   }
-  return ['Terima kasih', 'Barang yang sudah dibeli tidak dapat ditukar tanpa struk.']
+  lines.push('Terima kasih')
+  const note = typeof settings?.footerNote === 'string' ? settings.footerNote.trim() : ''
+  if (note.length > 0) lines.push(note)
+  if (settings?.showReturnPolicy !== false) {
+    lines.push('Barang yang sudah dibeli tidak dapat ditukar tanpa struk.')
+  }
+  return lines
 }
 
-export function toReceiptDocument(order: OrderDetail): ReceiptDocument {
+export function toReceiptDocument(
+  order: OrderDetail,
+  receiptSettings?: Record<string, unknown> | null,
+): ReceiptDocument {
   return {
     store: {
       name: SESSION.outletName,
@@ -64,6 +77,6 @@ export function toReceiptDocument(order: OrderDetail): ReceiptDocument {
     })),
     changeDue: order.changeDue,
     status: receiptStatus(order),
-    footer: receiptFooter(order),
+    footer: receiptFooter(order, receiptSettings),
   }
 }

@@ -1,4 +1,5 @@
 import { ScrollText } from 'lucide-react'
+import { useState } from 'react'
 import { formatDateTime } from '../lib/format'
 import { useAuditLogs } from '../lib/queries'
 
@@ -20,6 +21,8 @@ const ACTION_LABEL: Record<string, string> = {
 
 export function AuditSettings() {
   const logs = useAuditLogs(50)
+  const [filter, setFilter] = useState('all')
+  const rows = (logs.data ?? []).filter((log) => filter === 'all' || log.action === filter)
 
   return (
     <section className="mt-5 rounded-card border border-line bg-surface">
@@ -33,13 +36,29 @@ export function AuditSettings() {
         </div>
       </header>
 
+      <div className="px-4 pt-3">
+        <select
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          aria-label="Filter audit"
+          className="h-9 rounded-control border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+        >
+          <option value="all">Semua aksi</option>
+          {Object.entries(ACTION_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {logs.isPending ? (
         <p className="px-4 py-4 text-sm text-muted">Memuat audit…</p>
       ) : logs.isError ? (
         <p className="px-4 py-4 text-sm text-danger">Gagal memuat audit.</p>
-      ) : logs.data && logs.data.length > 0 ? (
+      ) : rows.length > 0 ? (
         <ul className="divide-y divide-line">
-          {logs.data.map((log) => (
+          {rows.map((log) => (
             <li
               key={log.id}
               className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5"

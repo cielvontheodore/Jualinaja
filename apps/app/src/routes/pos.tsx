@@ -82,6 +82,9 @@ export function PosPage() {
         unitPrice: variant?.price ?? product.price,
         unitCost: variant?.costPrice ?? product.costPrice,
         qty: 1,
+        ...(product.taxBps > 0
+          ? { tax: { bps: product.taxBps, inclusive: product.taxInclusive } }
+          : {}),
       }),
     )
   }

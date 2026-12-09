@@ -109,8 +109,19 @@ export {
   getShiftSummary,
   openShift,
 } from './repositories/shifts.ts'
-export type { OutletSettings, UpdateOutletInput, UpdateOutletResult } from './repositories/store.ts'
-export { getOutlet, updateOutlet } from './repositories/store.ts'
+export type {
+  OutletSettings,
+  TaxRateSettings,
+  UpdateOutletInput,
+  UpdateOutletResult,
+  UpdateTaxRateInput,
+} from './repositories/store.ts'
+export {
+  getDefaultTaxRate,
+  getOutlet,
+  updateDefaultTaxRate,
+  updateOutlet,
+} from './repositories/store.ts'
 export type { BootstrapPayload, StoredConflict, SyncChangeInput } from './repositories/sync.ts'
 export {
   applyBootstrap,

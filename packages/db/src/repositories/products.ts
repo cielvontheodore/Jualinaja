@@ -2,7 +2,14 @@ import { uuidv7 } from '@jualinaja/core'
 import { and, eq, isNull, ne } from 'drizzle-orm'
 import type { Database } from '../database.ts'
 import type { Orm } from '../orm.ts'
-import { outbox, products, productVariants, stockLevels, stockMovements } from '../schema.ts'
+import {
+  outbox,
+  products,
+  productVariants,
+  stockLevels,
+  stockMovements,
+  taxRates,
+} from '../schema.ts'
 import { writeAudit } from './audit.ts'
 
 export interface CreateProductInput {
@@ -18,6 +25,7 @@ export interface CreateProductInput {
   readonly costPrice?: number
   readonly trackStock?: boolean
   readonly lowStockThreshold?: number
+  readonly taxable?: boolean
   readonly initialStock?: number
   readonly userId: string
   readonly now?: number
@@ -37,6 +45,7 @@ export interface UpdateProductInput {
   readonly costPrice?: number
   readonly trackStock?: boolean
   readonly lowStockThreshold?: number
+  readonly taxable?: boolean
   readonly userId: string
   readonly now?: number
 }
@@ -179,6 +188,7 @@ function productPayload(
   id: string,
   businessId: string,
   fields: NormalizedFields,
+  taxRateId: string | null,
   version: number,
   updatedAt: number,
 ): Record<string, unknown> {
@@ -186,6 +196,7 @@ function productPayload(
     id,
     businessId,
     categoryId: fields.categoryId,
+    taxRateId,
     name: fields.name,
     sku: fields.sku,
     barcode: fields.barcode,
@@ -221,11 +232,18 @@ export async function createProduct(
       barcode: fields.barcode,
     })
 
+    const [defaultTax] = await tx.orm
+      .select({ id: taxRates.id })
+      .from(taxRates)
+      .where(and(eq(taxRates.businessId, input.businessId), eq(taxRates.isDefault, true)))
+      .limit(1)
+    const taxRateId = input.taxable === false ? null : (defaultTax?.id ?? null)
+
     await tx.orm.insert(products).values({
       id,
       businessId: input.businessId,
       categoryId: fields.categoryId,
-      taxRateId: null,
+      taxRateId,
       name: fields.name,
       sku: fields.sku,
       barcode: fields.barcode,
@@ -305,7 +323,7 @@ export async function createProduct(
       type: 'catalog.upsert',
       payload: {
         baseVersion: 0,
-        product: productPayload(id, input.businessId, fields, 1, now),
+        product: productPayload(id, input.businessId, fields, taxRateId, 1, now),
       },
       status: 'pending',
       attempts: 0,
@@ -361,11 +379,19 @@ export async function updateProduct(
       barcode: fields.barcode,
     })
 
+    const [defaultTax] = await tx.orm
+      .select({ id: taxRates.id })
+      .from(taxRates)
+      .where(and(eq(taxRates.businessId, input.businessId), eq(taxRates.isDefault, true)))
+      .limit(1)
+    const taxRateId = input.taxable === false ? null : (defaultTax?.id ?? null)
+
     const version = existing.version + 1
     await tx.orm
       .update(products)
       .set({
         categoryId: fields.categoryId,
+        taxRateId,
         name: fields.name,
         sku: fields.sku,
         barcode: fields.barcode,
@@ -387,7 +413,7 @@ export async function updateProduct(
       type: 'catalog.upsert',
       payload: {
         baseVersion: input.baseVersion,
-        product: productPayload(input.id, input.businessId, fields, version, now),
+        product: productPayload(input.id, input.businessId, fields, taxRateId, version, now),
       },
       status: 'pending',
       attempts: 0,
