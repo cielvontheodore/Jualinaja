@@ -86,6 +86,7 @@ export {
   clearSyncConflicts,
   deleteSyncConflict,
   findLocalProduct,
+  getSyncConflict,
   listSyncConflicts,
   storeSyncConflict,
 } from './repositories/sync.ts'

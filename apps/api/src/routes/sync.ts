@@ -9,6 +9,7 @@ import {
   SyncCommandError,
   settings,
   stockLevels,
+  subscribeSyncEvents,
   users,
 } from '@jualinaja/db-server'
 import { syncCommandSchema } from '@jualinaja/shared'
@@ -94,6 +95,37 @@ export function registerSyncRoutes(app: FastifyInstance): void {
       nextCursor: last?.seq ?? parsed.data.since,
       hasMore: rows.length === parsed.data.limit,
     }
+  })
+
+  app.get('/v1/sync/stream', async (request, reply) => {
+    const device = await requireDevice(request, reply)
+    if (!device) return
+
+    reply.hijack()
+    const response = reply.raw
+    response.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+    })
+    response.write('retry: 5000\n\n')
+
+    const unsubscribe = subscribeSyncEvents(device.businessId, () => {
+      response.write('event: change\ndata: {}\n\n')
+    })
+    const heartbeat = setInterval(() => {
+      response.write(': ping\n\n')
+    }, 25_000)
+
+    function cleanup() {
+      clearInterval(heartbeat)
+      unsubscribe()
+      response.end()
+    }
+
+    request.raw.on('close', cleanup)
+    request.raw.on('error', cleanup)
   })
 
   app.get('/v1/sync/bootstrap', async (request, reply) => {

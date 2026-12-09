@@ -175,3 +175,36 @@ export interface BootstrapResponse extends BootstrapPayload {
 export function fetchBootstrap(serverUrl: string, deviceToken: string): Promise<BootstrapResponse> {
   return request(serverUrl, '/v1/sync/bootstrap', { token: deviceToken })
 }
+
+export interface CatalogProductResponse {
+  readonly id: string
+  readonly name: string
+  readonly sku: string | null
+  readonly barcode: string | null
+  readonly unit: string
+  readonly price: number
+  readonly costPrice: number
+  readonly stock: number
+  readonly trackStock: boolean
+  readonly categoryId: string | null
+  readonly version: number
+  readonly variants: ReadonlyArray<{
+    readonly id: string
+    readonly name: string
+    readonly sku: string | null
+    readonly barcode: string | null
+    readonly price: number
+    readonly costPrice: number
+    readonly stock: number
+    readonly isDefault: boolean
+  }>
+}
+
+export function fetchCatalog(
+  serverUrl: string,
+  deviceToken: string,
+  outletId?: string,
+): Promise<{ products: CatalogProductResponse[] }> {
+  const query = outletId ? `?outletId=${encodeURIComponent(outletId)}` : ''
+  return request(serverUrl, `/v1/catalog${query}`, { token: deviceToken })
+}

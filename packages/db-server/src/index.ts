@@ -9,6 +9,7 @@ export * from './repositories/devices.ts'
 export * from './schema.ts'
 export * from './seed.ts'
 export * from './sync/errors.ts'
+export * from './sync/events.ts'
 export * from './sync/process.ts'
 export * from './sync/types.ts'
 

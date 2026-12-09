@@ -1,6 +1,10 @@
+import { deleteSyncConflict } from '@jualinaja/db'
+import { useQueryClient } from '@tanstack/react-query'
 import { Cloud, CloudOff, RefreshCw, Unplug } from 'lucide-react'
+import { useState } from 'react'
 import { ConnectPanel } from '../components/connect-panel'
 import { useSync } from '../components/sync-provider'
+import { getDatabase } from '../db'
 import { formatDateTime } from '../lib/format'
 import {
   type OutboxRow,
@@ -10,6 +14,7 @@ import {
 } from '../lib/queries'
 import { clearStoredSession } from '../lib/session'
 import { clearSyncConfig, loadSyncConfig } from '../lib/sync/config'
+import { resolveConflictFromServer } from '../lib/sync/resolve'
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Menunggu',
@@ -84,6 +89,40 @@ function OutboxTable({ rows }: { readonly rows: readonly OutboxRow[] }) {
 
 function ConflictList() {
   const conflicts = useSyncConflicts()
+  const queryClient = useQueryClient()
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleResolve(id: string) {
+    setBusy(id)
+    setError(null)
+    try {
+      await resolveConflictFromServer(id)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['sync', 'conflicts'] }),
+        queryClient.invalidateQueries({ queryKey: ['catalog'] }),
+      ])
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal memuat versi server')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function handleIgnore(id: string) {
+    setBusy(id)
+    setError(null)
+    try {
+      const database = await getDatabase()
+      await deleteSyncConflict(database, id)
+      await queryClient.invalidateQueries({ queryKey: ['sync', 'conflicts'] })
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal menghapus konflik')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   if (conflicts.isPending) return null
   if (!conflicts.data || conflicts.data.length === 0) return null
 
@@ -93,6 +132,14 @@ function ConflictList() {
       <p className="mt-0.5 text-xs text-muted">
         Perubahan ini tidak diterapkan otomatis. Data lokal tetap aman.
       </p>
+      {error && (
+        <p
+          role="alert"
+          className="mt-2 rounded-control bg-danger-soft px-3 py-2 text-xs text-danger"
+        >
+          {error}
+        </p>
+      )}
       <ul className="mt-3 space-y-2">
         {conflicts.data.map((conflict) => (
           <li
@@ -106,6 +153,26 @@ function ConflictList() {
             <p className="mt-1 text-[11px] text-muted tabular">
               Mutation {conflict.mutationId} · {formatDateTime(conflict.createdAt)}
             </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {conflict.entity === 'product' && (
+                <button
+                  type="button"
+                  onClick={() => void handleResolve(conflict.id)}
+                  disabled={busy !== null}
+                  className="rounded-control bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-muted disabled:opacity-60"
+                >
+                  {busy === conflict.id ? 'Memuat…' : 'Gunakan versi server'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleIgnore(conflict.id)}
+                disabled={busy !== null}
+                className="rounded-control px-3 py-1.5 text-xs font-medium text-warning hover:bg-warning-soft/70 disabled:opacity-60"
+              >
+                Abaikan
+              </button>
+            </div>
           </li>
         ))}
       </ul>

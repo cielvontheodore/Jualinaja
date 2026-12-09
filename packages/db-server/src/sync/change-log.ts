@@ -1,4 +1,5 @@
 import { changeLog } from '../schema.ts'
+import { emitSyncEvent } from './events.ts'
 import type { ChangeLogEntry, ServerTx } from './types.ts'
 
 export async function appendChangeLog(tx: ServerTx, entry: ChangeLogEntry): Promise<void> {
@@ -13,4 +14,5 @@ export async function appendChangeLog(tx: ServerTx, entry: ChangeLogEntry): Prom
     deviceId: entry.deviceId ?? null,
     createdAt: entry.now,
   })
+  emitSyncEvent(entry.businessId)
 }

@@ -724,6 +724,18 @@ export async function listSyncConflicts(database: Database): Promise<StoredConfl
   return database.orm.select().from(syncConflicts).orderBy(syncConflicts.createdAt)
 }
 
+export async function getSyncConflict(
+  database: Database,
+  id: string,
+): Promise<StoredConflict | null> {
+  const [row] = await database.orm
+    .select()
+    .from(syncConflicts)
+    .where(eq(syncConflicts.id, id))
+    .limit(1)
+  return row ?? null
+}
+
 export async function deleteSyncConflict(database: Database, id: string): Promise<void> {
   await database.orm.delete(syncConflicts).where(eq(syncConflicts.id, id))
 }

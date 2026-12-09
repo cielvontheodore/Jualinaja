@@ -49,7 +49,6 @@ export function SyncProvider({ children }: { readonly children: ReactNode }) {
   useEffect(() => {
     if (!loadSyncConfig()) return
     void syncNow()
-
     function schedule(delay = 800) {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current)
       timerRef.current = window.setTimeout(() => {
@@ -91,6 +90,62 @@ export function SyncProvider({ children }: { readonly children: ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible)
       unsubscribe?.()
       if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [syncNow])
+
+  useEffect(() => {
+    const config = loadSyncConfig()
+    if (!config) return
+
+    let stopped = false
+    let controller: AbortController | null = null
+    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
+    async function connect() {
+      controller = new AbortController()
+      try {
+        const response = await fetch(`${config?.serverUrl ?? ''}/v1/sync/stream`, {
+          headers: { authorization: `Bearer ${config?.token ?? ''}` },
+          signal: controller.signal,
+        })
+        if (!response.ok || !response.body) throw new Error('SSE gagal')
+
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+
+        while (!stopped) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          if (buffer.includes('event: change')) {
+            buffer = ''
+            if (debounceTimer !== null) clearTimeout(debounceTimer)
+            debounceTimer = setTimeout(() => {
+              void syncNow()
+            }, 250)
+          }
+          if (buffer.length > 8192) buffer = buffer.slice(-4096)
+        }
+      } catch {
+        // Sambungan putus; coba lagi di bawah.
+      }
+
+      if (!stopped) {
+        retryTimer = setTimeout(() => {
+          void connect()
+        }, 5_000)
+      }
+    }
+
+    void connect()
+
+    return () => {
+      stopped = true
+      controller?.abort()
+      if (retryTimer !== null) clearTimeout(retryTimer)
+      if (debounceTimer !== null) clearTimeout(debounceTimer)
     }
   }, [syncNow])
 

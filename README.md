@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F2 selesai; F3 web selesai; F4.4 sync client**. POS berjalan offline di SQLite/OPFS: tunai & split tender (QRIS/kartu/transfer/e-wallet), diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, antrean sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Web Serial + laci kas, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta kelola produk dan label barcode 38×21 mm. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil, 80 mm belum diuji. F4.1–F4.4 menambahkan Postgres, Better Auth, onboarding, pairing device, katalog API, sync push/pull/bootstrap, mesin sync client, pairing UI, dan daftar konflik. Resolusi konflik, SSE, dan PIN kasir belum. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F2 selesai; F3 web selesai; F4.5 sync + deploy**. POS berjalan offline di SQLite/OPFS: tunai & split tender (QRIS/kartu/transfer/e-wallet), diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, antrean sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Web Serial + laci kas, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta kelola produk dan label barcode 38×21 mm. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil, 80 mm belum diuji. F4 menambahkan Postgres, Better Auth, pairing device, sync push/pull/bootstrap, mesin sync client, resolusi konflik katalog, SSE, dan compose produksi laptop/LAN. PIN kasir dan E2E dua browser belum. Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 
@@ -49,6 +49,8 @@ pnpm typecheck   # TypeScript
 pnpm lint        # Biome
 pnpm build       # build web
 pnpm infra:down  # matikan infrastruktur
+pnpm infra:prod:up   # deploy produksi laptop/LAN (lihat docs/deploy.md)
+pnpm infra:prod:down
 ```
 
 ## Struktur
@@ -83,6 +85,7 @@ Cross-Origin-Embedder-Policy: require-corp
 - [features.md](./docs/features.md)
 - [functionalities.md](./docs/functionalities.md)
 - [implementation-plan.md](./docs/implementation-plan.md)
+- [deploy.md](./docs/deploy.md)
 - [ADR](./docs/adr/README.md)
 - [Kontribusi](./CONTRIBUTING.md) · [Kode etik](./CODE_OF_CONDUCT.md)
 

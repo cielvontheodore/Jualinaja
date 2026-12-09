@@ -20,7 +20,9 @@
     "db:server:generate": "pnpm --filter @jualinaja/db-server db:generate",
     "db:server:migrate": "pnpm --filter @jualinaja/db-server db:migrate",
     "infra:up": "docker compose -f infra/compose.dev.yaml up -d",
-    "infra:down": "docker compose -f infra/compose.dev.yaml down"
+    "infra:down": "docker compose -f infra/compose.dev.yaml down",
+    "infra:prod:up": "docker compose -f infra/compose.prod.yaml up -d --build",
+    "infra:prod:down": "docker compose -f infra/compose.prod.yaml down"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
