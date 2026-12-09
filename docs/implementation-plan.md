@@ -189,7 +189,9 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Risiko**: sync adalah komponen paling kompleks → timebox, prioritaskan `sale.create` + `catalog.upsert` + `stock.adjust`; command lain menyusul.
 
-**Status F4.1**: `packages/db-server` menyimpan skema Postgres (mirror SQLite), migrasi Drizzle, seed demo, repository katalog, `change_log`, dan `mutation_log`. API memakai pool `pg`, menjalankan migrasi saat startup (`DB_AUTO_MIGRATE`), menyediakan `/health/ready` dengan status database, dan seed opsional lewat `DB_SEED=true` atau CLI `--seed`. Auth, pairing device, endpoint sync, dan UI sync belum.
+**Status F4.1**: `packages/db-server` menyimpan skema Postgres (mirror SQLite), migrasi Drizzle, seed demo, repository katalog, `change_log`, dan `mutation_log`. API memakai pool `pg`, menjalankan migrasi saat startup (`DB_AUTO_MIGRATE`), menyediakan `/health/ready` dengan status database, dan seed opsional lewat `DB_SEED=true` atau CLI `--seed`.
+
+**Status F4.2**: Better Auth menangani register/login owner (email + password, verifikasi email off) dengan bearer token. Endpoint `/v1/auth/*`, `/v1/onboarding`, dan `/v1/me` tersedia. Pairing device memakai kode 6 digit berlaku 10 menit; device menerima token yang disimpan sebagai hash, lalu bisa membaca `/v1/catalog`. Owner dapat melihat dan mencabut device di `/v1/devices`. Login kasir username + PIN di app dan UI pairing belum diwire; menyusul saat sync client (F4.4).
 
 ---
 

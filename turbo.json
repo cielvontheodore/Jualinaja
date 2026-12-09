@@ -10,7 +10,7 @@
       "persistent": true
     },
     "test": {
-      "env": ["TEST_DATABASE_URL"]
+      "env": ["TEST_DATABASE_URL", "TEST_API_DATABASE_URL"]
     },
     "typecheck": {}
   }

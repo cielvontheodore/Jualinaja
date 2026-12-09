@@ -3,7 +3,9 @@ import { closeServerDatabase, createServerDatabase, migrateServerDatabase } from
 import { type ServerSeedOptions, seedServerDatabase } from './seed.ts'
 
 export * from './database.ts'
+export * from './repositories/accounts.ts'
 export * from './repositories/catalog.ts'
+export * from './repositories/devices.ts'
 export * from './schema.ts'
 export * from './seed.ts'
 

@@ -9,6 +9,7 @@ import {
   jsonb,
   pgTable,
   text,
+  timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
@@ -19,6 +20,82 @@ import {
 
 const epoch = (name: string) => bigint(name, { mode: 'number' })
 const money = (name: string) => bigint(name, { mode: 'number' })
+
+/* -------------------------------------------------------------------------- */
+/* Better Auth (email + password owner). Tabel auth terpisah dari users domain. */
+/* -------------------------------------------------------------------------- */
+
+export const authUsers = pgTable(
+  'auth_users',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('auth_users_email_idx').on(table.email)],
+)
+
+export const authSessions = pgTable(
+  'auth_sessions',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    token: text('token').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    uniqueIndex('auth_sessions_token_idx').on(table.token),
+    index('auth_sessions_user_idx').on(table.userId),
+  ],
+)
+
+export const authAccounts = pgTable(
+  'auth_accounts',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('auth_accounts_user_idx').on(table.userId),
+    uniqueIndex('auth_accounts_provider_account_idx').on(table.providerId, table.accountId),
+  ],
+)
+
+export const authVerifications = pgTable(
+  'auth_verifications',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('auth_verifications_identifier_idx').on(table.identifier)],
+)
 
 export const businesses = pgTable('businesses', {
   id: text('id').primaryKey(),
@@ -108,11 +185,47 @@ export const devices = pgTable(
     status: text('status', { enum: ['pending', 'active', 'revoked'] })
       .notNull()
       .default('pending'),
+    tokenHash: text('token_hash'),
+    pairedAt: epoch('paired_at'),
     lastSeenAt: epoch('last_seen_at'),
     createdAt: epoch('created_at').notNull(),
     revokedAt: epoch('revoked_at'),
   },
-  (table) => [index('devices_business_idx').on(table.businessId)],
+  (table) => [
+    index('devices_business_idx').on(table.businessId),
+    uniqueIndex('devices_token_hash_idx').on(table.tokenHash),
+  ],
+)
+
+/** Kode pairing sekali pakai yang dibuat owner untuk mendaftarkan device baru. */
+export const devicePairings = pgTable(
+  'device_pairings',
+  {
+    id: text('id').primaryKey(),
+    businessId: text('business_id')
+      .notNull()
+      .references(() => businesses.id),
+    outletId: text('outlet_id')
+      .notNull()
+      .references(() => outlets.id),
+    codeHash: text('code_hash').notNull(),
+    name: text('name'),
+    platform: text('platform').notNull().default('web'),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => authUsers.id),
+    status: text('status', { enum: ['pending', 'consumed', 'expired', 'revoked'] })
+      .notNull()
+      .default('pending'),
+    expiresAt: epoch('expires_at').notNull(),
+    createdAt: epoch('created_at').notNull(),
+    consumedAt: epoch('consumed_at'),
+    deviceId: text('device_id').references(() => devices.id),
+  },
+  (table) => [
+    uniqueIndex('device_pairings_code_hash_idx').on(table.codeHash),
+    index('device_pairings_business_idx').on(table.businessId, table.createdAt),
+  ],
 )
 
 export const categories = pgTable(

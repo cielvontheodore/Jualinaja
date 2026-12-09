@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F2 selesai; F3 web selesai; F4.1 backend data layer**. POS berjalan offline di SQLite/OPFS: tunai & split tender (QRIS/kartu/transfer/e-wallet), diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, antrean sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Web Serial + laci kas, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta kelola produk dan label barcode 38×21 mm. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil, 80 mm belum diuji. F4.1 menambahkan skema Postgres, migrasi, seed, repository katalog, `change_log`, dan health check database. Auth, pairing, dan sync jaringan belum. Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F2 selesai; F3 web selesai; F4.2 auth & pairing**. POS berjalan offline di SQLite/OPFS: tunai & split tender (QRIS/kartu/transfer/e-wallet), diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, antrean sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Web Serial + laci kas, QRIS statis, scan kamera, struk digital WhatsApp/PDF, serta kelola produk dan label barcode 38×21 mm. G2 software lulus: 192 skenario uang, 200 transaksi acak, refund stok/kas; cetak fisik 58 mm berhasil, 80 mm belum diuji. F4.1 menambahkan Postgres, migrasi, seed, repository, `change_log`, dan health check. F4.2 menambahkan Better Auth, onboarding owner, pairing device, device token, revoke, dan katalog API terproteksi. UI login/pairing dan sync client belum. Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 

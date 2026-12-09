@@ -5,11 +5,8 @@ import {
   seedServerDatabase,
 } from './index.ts'
 
-const connectionString = process.env.DATABASE_URL
-if (!connectionString) {
-  console.error('DATABASE_URL belum diatur.')
-  process.exit(1)
-}
+const DEFAULT_DATABASE_URL = 'postgres://jualinaja:jualinaja@localhost:5432/jualinaja'
+const connectionString = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL
 
 const database = createServerDatabase({ connectionString })
 try {

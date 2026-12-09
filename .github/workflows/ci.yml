@@ -28,8 +28,12 @@ jobs:
           --health-retries 10
     env:
       TEST_DATABASE_URL: postgres://jualinaja:jualinaja@localhost:5432/jualinaja_test
+      TEST_API_DATABASE_URL: postgres://jualinaja:jualinaja@localhost:5432/jualinaja_api_test
     steps:
       - uses: actions/checkout@v4
+
+      - name: Create API test database
+        run: PGPASSWORD=jualinaja psql -h localhost -U jualinaja -d postgres -c "CREATE DATABASE jualinaja_api_test"
 
       - uses: pnpm/action-setup@v4
 

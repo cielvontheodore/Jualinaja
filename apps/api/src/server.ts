@@ -1,48 +1,7 @@
-import Fastify from 'fastify'
-import { checkServerDatabase, closeApiDatabase, databaseUrl, setupServerDatabase } from './db.ts'
+import { buildApp } from './app.ts'
+import { databaseUrl, setupServerDatabase } from './db.ts'
 
-const app = Fastify({
-  logger: {
-    level: process.env.LOG_LEVEL ?? 'info',
-  },
-})
-
-app.get('/health/live', async () => ({
-  status: 'ok',
-  service: 'jualinaja-api',
-}))
-
-app.get('/health/ready', async (_request, reply) => {
-  try {
-    const database = await checkServerDatabase()
-    return {
-      status: 'ok',
-      checks: { api: 'ok', database: 'ok' },
-      latencyMs: database.latencyMs,
-    }
-  } catch (error) {
-    reply.code(503)
-    return {
-      status: 'degraded',
-      checks: { api: 'ok', database: 'down' },
-      error:
-        error instanceof Error && error.message.length > 0
-          ? error.message
-          : 'Database tidak bisa dihubungi',
-    }
-  }
-})
-
-app.get('/v1/meta', async () => ({
-  name: 'Jualinaja',
-  version: '0.0.0',
-  stage: 'F4',
-  database: databaseUrl().replace(/:\/\/[^@]+@/, '://***@'),
-}))
-
-app.addHook('onClose', async () => {
-  await closeApiDatabase()
-})
+const app = buildApp({ logger: true })
 
 const port = Number(process.env.PORT ?? 3000)
 const host = process.env.HOST ?? '0.0.0.0'
