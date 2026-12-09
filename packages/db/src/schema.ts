@@ -40,6 +40,7 @@ export const outlets = sqliteTable(
     roundingTo: integer('rounding_to').notNull().default(100),
     receiptSettings: text('receipt_settings', { mode: 'json' }).$type<Record<string, unknown>>(),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+    version: integer('version').notNull().default(1),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     deletedAt: integer('deleted_at'),

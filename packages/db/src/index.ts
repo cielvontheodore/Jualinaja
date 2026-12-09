@@ -10,6 +10,8 @@ export type { Orm } from './orm.ts'
 export { createOrm } from './orm.ts'
 export type { AuditInput, AuditRow } from './repositories/audit.ts'
 export { listAuditForEntity, listAuditLogs, writeAudit } from './repositories/audit.ts'
+export type { BackupFile } from './repositories/backup.ts'
+export { exportBackup, importBackup } from './repositories/backup.ts'
 export type {
   CatalogCategory,
   CatalogProduct,
@@ -107,6 +109,8 @@ export {
   getShiftSummary,
   openShift,
 } from './repositories/shifts.ts'
+export type { OutletSettings, UpdateOutletInput, UpdateOutletResult } from './repositories/store.ts'
+export { getOutlet, updateOutlet } from './repositories/store.ts'
 export type { BootstrapPayload, StoredConflict, SyncChangeInput } from './repositories/sync.ts'
 export {
   applyBootstrap,

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Cable, Check, ImagePlus, Loader2, Printer, QrCode, Trash2, Usb } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AuditSettings } from '../components/audit-settings'
+import { StoreSettings } from '../components/store-settings'
 import { UserSettings } from '../components/user-settings'
 import { formatDateTime } from '../lib/format'
 import {
@@ -495,6 +496,7 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <StoreSettings />
       <UserSettings />
       <AuditSettings />
     </div>

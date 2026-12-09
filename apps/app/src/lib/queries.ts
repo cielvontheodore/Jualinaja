@@ -11,6 +11,7 @@ import {
   getActiveShift,
   getInventoryValue,
   getOrderDetail,
+  getOutlet,
   getPaymentBreakdown,
   getSalesByCashier,
   getSalesSummary,
@@ -27,6 +28,7 @@ import {
   listStockVariants,
   listSyncConflicts,
   type OrderDetail,
+  type OutletSettings,
   type PaymentBreakdownRow,
   type ProductWriteResult,
   type RecentOrder,
@@ -41,6 +43,7 @@ import {
   type StoredConflict,
   type TopProductRow,
   type UpdateProductInput,
+  updateOutlet,
   updateProduct,
 } from '@jualinaja/db'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -67,6 +70,7 @@ export const queryKeys = {
   reports: (from: number, to: number) => ['reports', SESSION.outletId, from, to] as const,
   localUsers: ['local-users', SESSION.businessId] as const,
   auditLogs: ['audit-logs', SESSION.businessId] as const,
+  outlet: ['outlet', SESSION.outletId] as const,
 }
 
 export function usePrinterConfig() {
@@ -175,6 +179,45 @@ export function useArchiveProduct() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.catalog }),
+        queryClient.invalidateQueries({ queryKey: ['outbox'] }),
+      ])
+    },
+  })
+}
+
+export function useOutletSettings() {
+  return useQuery<OutletSettings | null>({
+    queryKey: queryKeys.outlet,
+    queryFn: async () => {
+      const database = await getDatabase()
+      return getOutlet(database, SESSION.outletId)
+    },
+  })
+}
+
+export function useUpdateOutlet() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: {
+      readonly baseVersion: number
+      readonly name: string
+      readonly address: string | null
+      readonly phone: string | null
+      readonly taxMode: 'inclusive' | 'exclusive'
+      readonly serviceChargeBps: number
+      readonly roundingTo: number
+    }) => {
+      const database = await getDatabase()
+      return updateOutlet(database, {
+        outletId: SESSION.outletId,
+        businessId: SESSION.businessId,
+        userId: SESSION.userId,
+        ...input,
+      })
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.outlet }),
         queryClient.invalidateQueries({ queryKey: ['outbox'] }),
       ])
     },

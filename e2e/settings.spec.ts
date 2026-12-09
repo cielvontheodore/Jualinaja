@@ -6,7 +6,7 @@ test('pengaturan printer tersimpan dan cetak tes HTML berjalan', async ({ page }
 
   await page.getByRole('button', { name: '58 mm' }).click()
   await page.getByLabel('Jumlah salinan').fill('2')
-  await page.getByRole('button', { name: 'Simpan' }).click()
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click()
   await expect(page.getByText('Pengaturan printer disimpan untuk perangkat ini.')).toBeVisible()
 
   await page.reload()

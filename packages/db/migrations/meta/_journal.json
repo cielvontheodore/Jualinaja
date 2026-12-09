@@ -43,6 +43,13 @@
       "when": 1796798863082,
       "tag": "0005_adorable_blockbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796804488676,
+      "tag": "0006_hard_hitman",
+      "breakpoints": true
     }
   ]
 }

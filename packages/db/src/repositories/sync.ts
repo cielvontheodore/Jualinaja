@@ -1,6 +1,7 @@
 import {
   cashMovementChangeSchema,
   orderChangeSchema,
+  outletChangeSchema,
   type ProductPayload,
   type ProductVariantPayload,
   productPayloadSchema,
@@ -192,6 +193,25 @@ async function applyStockMovement(
         updatedAt: movement.createdAt,
       },
     })
+}
+
+async function applyOutlet(orm: Orm, change: SyncChangeInput): Promise<void> {
+  const parsed = outletChangeSchema.parse(change.payload)
+  const outlet = parsed.outlet
+  await orm
+    .update(outlets)
+    .set({
+      name: outlet.name,
+      address: outlet.address,
+      phone: outlet.phone,
+      taxMode: outlet.taxMode,
+      serviceChargeBps: outlet.serviceChargeBps,
+      roundingTo: outlet.roundingTo,
+      receiptSettings: outlet.receiptSettings,
+      version: outlet.version,
+      updatedAt: outlet.updatedAt,
+    })
+    .where(eq(outlets.id, outlet.id))
 }
 
 async function applyOrder(orm: Orm, change: SyncChangeInput): Promise<void> {
@@ -413,6 +433,9 @@ export async function applySyncChange(database: Database, change: SyncChangeInpu
         await upsertProduct(orm, payload.product, payload.variants, now)
         return
       }
+      case 'outlet':
+        await applyOutlet(orm, change)
+        return
       case 'stock_movement': {
         const movement = stockMovementChangeSchema.parse(change.payload)
         await applyStockMovement(orm, change.businessId, movement)
@@ -451,6 +474,8 @@ export interface BootstrapPayload {
     readonly taxMode: 'inclusive' | 'exclusive'
     readonly serviceChargeBps: number
     readonly roundingTo: number
+    readonly receiptSettings: Record<string, unknown> | null
+    readonly version: number
     readonly isActive: boolean
   }>
   readonly users: ReadonlyArray<{
@@ -547,7 +572,7 @@ export async function applyBootstrap(
           taxMode: outlet.taxMode,
           serviceChargeBps: outlet.serviceChargeBps,
           roundingTo: outlet.roundingTo,
-          receiptSettings: null,
+          receiptSettings: outlet.receiptSettings,
           isActive: outlet.isActive,
           createdAt: now,
           updatedAt: now,
@@ -561,6 +586,8 @@ export async function applyBootstrap(
             taxMode: outlet.taxMode,
             serviceChargeBps: outlet.serviceChargeBps,
             roundingTo: outlet.roundingTo,
+            receiptSettings: outlet.receiptSettings,
+            version: outlet.version,
             isActive: outlet.isActive,
             updatedAt: now,
           },

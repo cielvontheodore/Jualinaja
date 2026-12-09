@@ -5,6 +5,7 @@ export const SYNC_COMMANDS = [
   'payment.verify',
   'catalog.upsert',
   'catalog.delete',
+  'outlet.update',
   'stock.adjust',
   'shift.open',
   'shift.close',

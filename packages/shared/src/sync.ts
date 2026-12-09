@@ -16,6 +16,7 @@ export const syncCommandTypeSchema = z.enum([
   'payment.verify',
   'catalog.upsert',
   'catalog.delete',
+  'outlet.update',
   'stock.adjust',
   'shift.open',
   'shift.close',
@@ -196,6 +197,30 @@ export const catalogDeletePayloadSchema = z.object({
   deletedBy: idSchema,
 })
 
+export const outletPayloadSchema = z.object({
+  id: idSchema,
+  businessId: idSchema,
+  code: z.string().min(1).max(40),
+  name: z.string().min(1).max(120),
+  address: nullableText,
+  phone: z.string().max(40).nullable(),
+  taxMode: z.enum(['inclusive', 'exclusive']),
+  serviceChargeBps: z.number().int().min(0).max(10_000),
+  roundingTo: z.number().int().min(0).max(100_000),
+  receiptSettings: z.record(z.string(), z.unknown()).nullable(),
+  version: z.number().int().positive(),
+  updatedAt: timestampSchema,
+})
+
+export const outletUpdatePayloadSchema = z.object({
+  baseVersion: z.number().int().nonnegative(),
+  outlet: outletPayloadSchema,
+})
+
+export const outletChangeSchema = z.object({
+  outlet: outletPayloadSchema,
+})
+
 export const stockMovementTypeSchema = z.enum([
   'sale',
   'refund',
@@ -331,6 +356,7 @@ export const syncPayloadSchemas = {
   'sale.refund': saleRefundPayloadSchema,
   'catalog.upsert': catalogUpsertPayloadSchema,
   'catalog.delete': catalogDeletePayloadSchema,
+  'outlet.update': outletUpdatePayloadSchema,
   'stock.adjust': stockAdjustPayloadSchema,
   'shift.open': shiftOpenPayloadSchema,
   'shift.close': shiftClosePayloadSchema,
@@ -344,6 +370,7 @@ export type SaleVoidPayload = z.infer<typeof saleVoidPayloadSchema>
 export type SaleRefundPayload = z.infer<typeof saleRefundPayloadSchema>
 export type CatalogUpsertPayload = z.infer<typeof catalogUpsertPayloadSchema>
 export type CatalogDeletePayload = z.infer<typeof catalogDeletePayloadSchema>
+export type OutletUpdatePayload = z.infer<typeof outletUpdatePayloadSchema>
 export type StockAdjustPayload = z.infer<typeof stockAdjustPayloadSchema>
 export type ShiftOpenPayload = z.infer<typeof shiftOpenPayloadSchema>
 export type ShiftClosePayload = z.infer<typeof shiftClosePayloadSchema>

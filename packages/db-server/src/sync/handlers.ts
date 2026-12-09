@@ -6,6 +6,8 @@ import {
   cashMovementPayloadSchema,
   catalogDeletePayloadSchema,
   catalogUpsertPayloadSchema,
+  type OutletUpdatePayload,
+  outletUpdatePayloadSchema,
   type SaleCreatePayload,
   type SaleRefundPayload,
   type SaleVoidPayload,
@@ -26,6 +28,7 @@ import {
   memberships,
   orderItems,
   orders,
+  outlets,
   payments,
   products,
   productVariants,
@@ -223,6 +226,59 @@ export async function handleCatalogUpsert(
   })
 
   return { productId: payload.product.id, version: saved?.version ?? payload.product.version }
+}
+
+export async function handleOutletUpdate(
+  ctx: HandlerContext,
+  payload: OutletUpdatePayload,
+): Promise<Record<string, unknown>> {
+  const { tx, device, now } = ctx
+  assertBusiness(payload.outlet.businessId, device)
+
+  const [existing] = await tx
+    .select()
+    .from(outlets)
+    .where(eq(outlets.id, payload.outlet.id))
+    .limit(1)
+  if (!existing) throw new SyncCommandError('NOT_FOUND', 'Outlet tidak ditemukan')
+  assertBusiness(existing.businessId, device)
+  if (payload.baseVersion !== existing.version) {
+    throw new SyncCommandError('CONFLICT', 'Outlet sudah berubah di server', {
+      entity: 'outlet',
+      server: existing,
+      baseVersion: payload.baseVersion,
+    })
+  }
+  if (payload.outlet.version !== existing.version + 1) {
+    throw new SyncCommandError('VALIDATION', 'Versi outlet baru tidak sesuai')
+  }
+
+  const values = {
+    name: payload.outlet.name,
+    address: payload.outlet.address,
+    phone: payload.outlet.phone,
+    taxMode: payload.outlet.taxMode,
+    serviceChargeBps: payload.outlet.serviceChargeBps,
+    roundingTo: payload.outlet.roundingTo,
+    receiptSettings: payload.outlet.receiptSettings,
+    version: payload.outlet.version,
+    updatedAt: payload.outlet.updatedAt,
+  }
+  await tx.update(outlets).set(values).where(eq(outlets.id, payload.outlet.id))
+
+  await appendChangeLog(tx, {
+    businessId: device.businessId,
+    outletId: payload.outlet.id,
+    entity: 'outlet',
+    rowId: payload.outlet.id,
+    op: 'update',
+    version: payload.outlet.version,
+    payload: { outlet: { ...existing, ...values } },
+    deviceId: device.id,
+    now,
+  })
+
+  return { outletId: payload.outlet.id, version: payload.outlet.version }
 }
 
 export async function handleCatalogDelete(
@@ -780,6 +836,8 @@ export async function applyCommand(
   switch (type) {
     case 'catalog.upsert':
       return handleCatalogUpsert(ctx, parse(catalogUpsertPayloadSchema, payload))
+    case 'outlet.update':
+      return handleOutletUpdate(ctx, parse(outletUpdatePayloadSchema, payload))
     case 'catalog.delete':
       return handleCatalogDelete(ctx, parse(catalogDeletePayloadSchema, payload))
     case 'stock.adjust':

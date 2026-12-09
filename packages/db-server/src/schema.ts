@@ -125,6 +125,7 @@ export const outlets = pgTable(
     roundingTo: integer('rounding_to').notNull().default(100),
     receiptSettings: jsonb('receipt_settings').$type<Record<string, unknown>>(),
     isActive: boolean('is_active').notNull().default(true),
+    version: integer('version').notNull().default(1),
     createdAt: epoch('created_at').notNull(),
     updatedAt: epoch('updated_at').notNull(),
     deletedAt: epoch('deleted_at'),
