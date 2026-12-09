@@ -4,6 +4,7 @@ import { registerAuthRoutes } from './routes/auth.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
 import { registerDeviceRoutes } from './routes/devices.ts'
 import { registerOnboardingRoutes } from './routes/onboarding.ts'
+import { registerSyncRoutes } from './routes/sync.ts'
 
 export interface BuildAppOptions {
   readonly logger?: boolean
@@ -49,6 +50,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   registerOnboardingRoutes(app)
   registerDeviceRoutes(app)
   registerCatalogRoutes(app)
+  registerSyncRoutes(app)
 
   app.addHook('onClose', async () => {
     await closeApiDatabase()

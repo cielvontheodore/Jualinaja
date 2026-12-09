@@ -212,15 +212,15 @@ export async function refundSale(
       createdAt: now,
     })
 
-    await tx.orm.insert(refundItems).values(
-      lines.map((line) => ({
-        id: uuidv7(now),
-        refundId: input.id,
-        orderItemId: line.orderItemId,
-        qty: line.qty,
-        amount: line.amount,
-      })),
-    )
+    const refundItemRows = lines.map((line) => ({
+      id: uuidv7(now),
+      refundId: input.id,
+      orderItemId: line.orderItemId,
+      qty: line.qty,
+      amount: line.amount,
+    }))
+
+    await tx.orm.insert(refundItems).values(refundItemRows)
 
     for (const line of lines) {
       const variantKey = line.variantId ?? ''
@@ -265,21 +265,20 @@ export async function refundSale(
       mutationId: `refund-${input.id}`,
       type: 'sale.refund',
       payload: {
-        refundId: input.id,
-        orderId: order.id,
-        number: order.number,
-        amount,
-        method: input.method,
-        reason,
-        refundedAt: now,
-        refundedBy: input.userId,
-        items: lines.map((line) => ({
-          orderItemId: line.orderItemId,
-          productId: line.productId,
-          variantId: line.variantId,
-          qty: line.qty,
-          amount: line.amount,
-        })),
+        refund: {
+          id: input.id,
+          businessId: input.businessId,
+          outletId: input.outletId,
+          orderId: order.id,
+          shiftId: input.shiftId,
+          deviceId: input.deviceId,
+          userId: input.userId,
+          method: input.method,
+          amount,
+          reason,
+          createdAt: now,
+        },
+        items: refundItemRows,
       },
       status: 'pending',
       attempts: 0,

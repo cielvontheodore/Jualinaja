@@ -382,6 +382,8 @@ export const orders = pgTable(
     serverCreatedAt: epoch('server_created_at'),
     voidedAt: epoch('voided_at'),
     voidReason: text('void_reason'),
+    needsReview: boolean('needs_review').notNull().default(false),
+    needsReviewReason: text('needs_review_reason'),
     version: integer('version').notNull().default(1),
   },
   (table) => [

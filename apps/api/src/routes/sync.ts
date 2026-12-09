@@ -1,0 +1,171 @@
+import {
+  changeLog,
+  listServerCategories,
+  listServerProducts,
+  memberships,
+  outlets,
+  processSyncCommand,
+  SyncCommandError,
+  settings,
+  stockLevels,
+  users,
+} from '@jualinaja/db-server'
+import { syncCommandSchema } from '@jualinaja/shared'
+import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm'
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { getServerDatabase } from '../db.ts'
+import { requireDevice } from '../device-auth.ts'
+
+const pushSchema = z.object({
+  mutations: z.array(syncCommandSchema).min(1).max(50),
+})
+
+const pullSchema = z.object({
+  since: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+})
+
+export function registerSyncRoutes(app: FastifyInstance): void {
+  app.post('/v1/sync/push', async (request, reply) => {
+    const device = await requireDevice(request, reply)
+    if (!device) return
+
+    const parsed = pushSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: parsed.error.issues[0]?.message ?? 'Batch mutation tidak valid',
+      })
+    }
+
+    const orm = getServerDatabase().orm
+    const results = []
+
+    for (const command of parsed.data.mutations) {
+      try {
+        results.push(await processSyncCommand(orm, device, command))
+      } catch (error) {
+        if (error instanceof SyncCommandError) {
+          results.push({
+            id: command.id,
+            status: 'rejected',
+            code: error.code,
+            message: error.message,
+          })
+          continue
+        }
+        throw error
+      }
+    }
+
+    return { results, serverTime: Date.now() }
+  })
+
+  app.get('/v1/sync/pull', async (request, reply) => {
+    const device = await requireDevice(request, reply)
+    if (!device) return
+
+    const parsed = pullSchema.safeParse(request.query)
+    if (!parsed.success) return reply.code(400).send({ error: 'Query pull tidak valid' })
+
+    const rows = await getServerDatabase()
+      .orm.select({
+        seq: changeLog.seq,
+        entity: changeLog.entity,
+        rowId: changeLog.rowId,
+        op: changeLog.op,
+        version: changeLog.version,
+        payload: changeLog.payload,
+        createdAt: changeLog.createdAt,
+        deviceId: changeLog.deviceId,
+      })
+      .from(changeLog)
+      .where(and(eq(changeLog.businessId, device.businessId), gt(changeLog.seq, parsed.data.since)))
+      .orderBy(asc(changeLog.seq))
+      .limit(parsed.data.limit)
+
+    const changes = rows
+      .filter((row) => row.deviceId === null || row.deviceId !== device.id)
+      .map(({ deviceId: _deviceId, ...row }) => row)
+    const last = rows.at(-1)
+    return {
+      changes,
+      nextCursor: last?.seq ?? parsed.data.since,
+      hasMore: rows.length === parsed.data.limit,
+    }
+  })
+
+  app.get('/v1/sync/bootstrap', async (request, reply) => {
+    const device = await requireDevice(request, reply)
+    if (!device) return
+
+    const database = getServerDatabase()
+    const orm = database.orm
+
+    const [products, categories, outletRows, userRows, settingRows, levelRows, cursorRows] =
+      await Promise.all([
+        listServerProducts(orm, {
+          businessId: device.businessId,
+          outletId: device.outletId,
+        }),
+        listServerCategories(orm, device.businessId),
+        orm
+          .select({
+            id: outlets.id,
+            code: outlets.code,
+            name: outlets.name,
+            address: outlets.address,
+            taxMode: outlets.taxMode,
+            serviceChargeBps: outlets.serviceChargeBps,
+            roundingTo: outlets.roundingTo,
+            isActive: outlets.isActive,
+          })
+          .from(outlets)
+          .where(and(eq(outlets.businessId, device.businessId), isNull(outlets.deletedAt))),
+        orm
+          .select({ id: users.id, name: users.name, status: users.status })
+          .from(users)
+          .innerJoin(memberships, eq(users.id, memberships.userId))
+          .where(eq(memberships.businessId, device.businessId)),
+        orm
+          .select({
+            scope: settings.scope,
+            scopeId: settings.scopeId,
+            key: settings.key,
+            value: settings.value,
+            updatedAt: settings.updatedAt,
+          })
+          .from(settings)
+          .where(
+            or(
+              eq(settings.scopeId, device.businessId),
+              eq(settings.scopeId, device.outletId),
+              eq(settings.scopeId, device.id),
+            ),
+          ),
+        orm
+          .select({
+            productId: stockLevels.productId,
+            variantId: stockLevels.variantId,
+            qty: stockLevels.qty,
+          })
+          .from(stockLevels)
+          .where(eq(stockLevels.outletId, device.outletId)),
+        orm
+          .select({ cursor: sql<number>`coalesce(max(${changeLog.seq}), 0)` })
+          .from(changeLog)
+          .where(eq(changeLog.businessId, device.businessId)),
+      ])
+
+    return {
+      device: { id: device.id, name: device.name, outletId: device.outletId },
+      cursor: Number(cursorRows[0]?.cursor ?? 0),
+      products,
+      categories,
+      outlets: outletRows,
+      users: userRows,
+      settings: settingRows,
+      stockLevels: levelRows,
+    }
+  })
+}

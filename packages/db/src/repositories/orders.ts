@@ -104,81 +104,85 @@ export async function createSale(
   const normalized = normalizeTenders(input.total, tenders)
   const now = input.clientCreatedAt
 
-  await database.transaction(async (tx) => {
-    await tx.orm.insert(orders).values({
-      id: input.id,
+  const orderRow = {
+    id: input.id,
+    businessId: input.businessId,
+    outletId: input.outletId,
+    deviceId: input.deviceId,
+    shiftId: input.shiftId ?? null,
+    cashierId: input.cashierId,
+    customerId: null,
+    number: input.number,
+    status: 'completed' as const,
+    subtotal: input.subtotal,
+    itemDiscountTotal: input.itemDiscountTotal,
+    orderDiscountTotal: input.orderDiscountTotal,
+    taxTotal: input.taxTotal,
+    serviceCharge: input.serviceCharge,
+    rounding: input.rounding,
+    total: input.total,
+    paidTotal: input.total,
+    changeDue: summary.change,
+    note: input.note ?? null,
+    clientCreatedAt: input.clientCreatedAt,
+    serverCreatedAt: null,
+    voidedAt: null,
+    voidReason: null,
+    version: 1,
+  }
+
+  const itemRows = input.items.map((item) => ({
+    id: item.id ?? uuidv7(now),
+    orderId: input.id,
+    productId: item.productId,
+    variantId: item.variantId ?? null,
+    nameSnapshot: item.nameSnapshot,
+    skuSnapshot: item.skuSnapshot ?? null,
+    qty: item.qty,
+    unitPrice: item.unitPrice,
+    unitCost: item.unitCost ?? 0,
+    discountAmount: item.discountAmount ?? 0,
+    taxRateBps: item.taxRateBps ?? 0,
+    taxAmount: item.taxAmount ?? 0,
+    taxInclusive: item.taxInclusive ?? true,
+    lineSubtotal: item.lineSubtotal,
+    lineTotal: item.lineTotal,
+    note: item.note ?? null,
+  }))
+
+  const paymentRows = input.payments.map((payment, index) => {
+    const amount = normalized[index]?.amount ?? payment.amount
+    const tendered = payment.tendered ?? amount
+    const change = payment.method === 'cash' ? Math.max(0, tendered - amount) : 0
+    return {
+      id: payment.id ?? uuidv7(now),
       businessId: input.businessId,
       outletId: input.outletId,
-      deviceId: input.deviceId,
-      shiftId: input.shiftId ?? null,
-      cashierId: input.cashierId,
-      customerId: null,
-      number: input.number,
-      status: 'completed',
-      subtotal: input.subtotal,
-      itemDiscountTotal: input.itemDiscountTotal,
-      orderDiscountTotal: input.orderDiscountTotal,
-      taxTotal: input.taxTotal,
-      serviceCharge: input.serviceCharge,
-      rounding: input.rounding,
-      total: input.total,
-      paidTotal: input.total,
-      changeDue: summary.change,
-      note: input.note ?? null,
-      clientCreatedAt: input.clientCreatedAt,
-      serverCreatedAt: null,
-      version: 1,
-    })
+      orderId: input.id,
+      method: payment.method,
+      provider: payment.provider ?? 'manual',
+      providerRef: payment.providerRef ?? null,
+      amount,
+      tendered,
+      change,
+      status: payment.status ?? 'paid',
+      verificationStatus: payment.verificationStatus ?? 'unverified',
+      paidAt: now,
+      expiresAt: null,
+      metadata: payment.metadata ?? null,
+      idempotencyKey: null,
+      createdAt: now,
+    }
+  })
 
-    await tx.orm.insert(orderItems).values(
-      input.items.map((item) => ({
-        id: item.id ?? uuidv7(now),
-        orderId: input.id,
-        productId: item.productId,
-        variantId: item.variantId ?? null,
-        nameSnapshot: item.nameSnapshot,
-        skuSnapshot: item.skuSnapshot ?? null,
-        qty: item.qty,
-        unitPrice: item.unitPrice,
-        unitCost: item.unitCost ?? 0,
-        discountAmount: item.discountAmount ?? 0,
-        taxRateBps: item.taxRateBps ?? 0,
-        taxAmount: item.taxAmount ?? 0,
-        taxInclusive: item.taxInclusive ?? true,
-        lineSubtotal: item.lineSubtotal,
-        lineTotal: item.lineTotal,
-        note: item.note ?? null,
-      })),
-    )
+  await database.transaction(async (tx) => {
+    await tx.orm.insert(orders).values(orderRow)
 
-    await tx.orm.insert(payments).values(
-      input.payments.map((payment, index) => {
-        const amount = normalized[index]?.amount ?? payment.amount
-        const tendered = payment.tendered ?? amount
-        const change = payment.method === 'cash' ? Math.max(0, tendered - amount) : 0
-        return {
-          id: payment.id ?? uuidv7(now),
-          businessId: input.businessId,
-          outletId: input.outletId,
-          orderId: input.id,
-          method: payment.method,
-          provider: payment.provider ?? 'manual',
-          providerRef: payment.providerRef ?? null,
-          amount,
-          tendered,
-          change,
-          status: payment.status ?? 'paid',
-          verificationStatus: payment.verificationStatus ?? 'unverified',
-          paidAt: now,
-          expiresAt: null,
-          metadata: payment.metadata ?? null,
-          idempotencyKey: null,
-          createdAt: now,
-        }
-      }),
-    )
+    await tx.orm.insert(orderItems).values(itemRows)
 
-    for (const item of input.items) {
+    await tx.orm.insert(payments).values(paymentRows)
+
+    for (const item of itemRows) {
       const variantKey = item.variantId ?? ''
       await tx.orm
         .insert(stockLevels)
@@ -186,7 +190,7 @@ export async function createSale(
           id: uuidv7(now),
           outletId: input.outletId,
           productId: item.productId,
-          variantId: item.variantId ?? null,
+          variantId: item.variantId,
           variantKey,
           qty: -item.qty,
           updatedAt: now,
@@ -204,12 +208,12 @@ export async function createSale(
         businessId: input.businessId,
         outletId: input.outletId,
         productId: item.productId,
-        variantId: item.variantId ?? null,
+        variantId: item.variantId,
         qtyDelta: -item.qty,
         type: 'sale',
         referenceType: 'order',
         referenceId: input.id,
-        unitCost: item.unitCost ?? 0,
+        unitCost: item.unitCost,
         note: null,
         createdBy: input.cashierId,
         createdAt: now,
@@ -221,11 +225,21 @@ export async function createSale(
       mutationId: input.id,
       type: 'sale.create',
       payload: {
-        orderId: input.id,
-        number: input.number,
-        total: input.total,
-        items: input.items,
-        payments: input.payments,
+        order: orderRow,
+        items: itemRows,
+        payments: paymentRows.map((payment) => ({
+          id: payment.id,
+          method: payment.method,
+          provider: payment.provider,
+          providerRef: payment.providerRef,
+          amount: payment.amount,
+          tendered: payment.tendered,
+          change: payment.change,
+          status: payment.status,
+          verificationStatus: payment.verificationStatus,
+          metadata: payment.metadata,
+          createdAt: payment.createdAt,
+        })),
       },
       status: 'pending',
       attempts: 0,

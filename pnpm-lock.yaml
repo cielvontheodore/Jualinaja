@@ -32,9 +32,15 @@ importers:
       '@jualinaja/db-server':
         specifier: workspace:*
         version: link:../../packages/db-server
+      '@jualinaja/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       better-auth:
         specifier: ^1.7.30
         version: 1.7.30(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
@@ -158,6 +164,9 @@ importers:
       '@jualinaja/printing':
         specifier: workspace:*
         version: link:../printing
+      '@jualinaja/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -179,6 +188,9 @@ importers:
       '@jualinaja/db':
         specifier: workspace:*
         version: link:../db
+      '@jualinaja/shared':
+        specifier: workspace:*
+        version: link:../shared
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)

@@ -193,6 +193,8 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Status F4.2**: Better Auth menangani register/login owner (email + password, verifikasi email off) dengan bearer token. Endpoint `/v1/auth/*`, `/v1/onboarding`, dan `/v1/me` tersedia. Pairing device memakai kode 6 digit berlaku 10 menit; device menerima token yang disimpan sebagai hash, lalu bisa membaca `/v1/catalog`. Owner dapat melihat dan mencabut device di `/v1/devices`. Login kasir username + PIN di app dan UI pairing belum diwire; menyusul saat sync client (F4.4).
 
+**Status F4.3**: `POST /v1/sync/push`, `GET /v1/sync/pull`, dan `GET /v1/sync/bootstrap` sudah berjalan dengan device token. Setiap command divalidasi Zod, idempotent lewat `mutation_log`, dan menulis `change_log`. Handler tersedia untuk katalog, stok, shift, sale, void, dan refund; `payment.verify` masih `UNSUPPORTED`. Konflik versi katalog mengembalikan 409 berisi snapshot server, sale dengan total tidak konsisten diterima dengan `needs_review`, dan pull tidak mengembalikan perubahan dari device itu sendiri. Payload outbox lokal sudah dilengkapi dan diuji terhadap skema bersama. Mesin sync client, SSE, dan UI konflik belum.
+
 ---
 
 ### F5 — Inventori (minggu 11–12)

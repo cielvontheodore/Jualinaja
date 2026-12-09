@@ -8,6 +8,9 @@ export * from './repositories/catalog.ts'
 export * from './repositories/devices.ts'
 export * from './schema.ts'
 export * from './seed.ts'
+export * from './sync/errors.ts'
+export * from './sync/process.ts'
+export * from './sync/types.ts'
 
 export interface OpenServerDatabaseOptions {
   readonly connectionString: string

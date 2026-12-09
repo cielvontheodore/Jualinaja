@@ -229,6 +229,7 @@ export async function createProduct(
     })
 
     if (initialStock > 0) {
+      const stockMovementId = uuidv7(now)
       await tx.orm.insert(stockLevels).values({
         id: uuidv7(now),
         outletId: input.outletId,
@@ -240,7 +241,7 @@ export async function createProduct(
       })
 
       await tx.orm.insert(stockMovements).values({
-        id: uuidv7(now),
+        id: stockMovementId,
         businessId: input.businessId,
         outletId: input.outletId,
         productId: id,
@@ -260,8 +261,10 @@ export async function createProduct(
         mutationId: `stock-initial-${id}`,
         type: 'stock.adjust',
         payload: {
+          stockMovementId,
           productId: id,
           variantId: null,
+          outletId: input.outletId,
           qtyDelta: initialStock,
           type: 'adjustment',
           referenceId: id,

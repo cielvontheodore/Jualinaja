@@ -15,6 +15,13 @@
       "when": 1796790875360,
       "tag": "0001_mighty_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796792668789,
+      "tag": "0002_clammy_gamma_corps",
+      "breakpoints": true
     }
   ]
 }

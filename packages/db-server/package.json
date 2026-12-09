@@ -17,7 +17,8 @@
     "@jualinaja/core": "workspace:*",
     "@jualinaja/db": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "pg": "^8.17.2"
+    "pg": "^8.17.2",
+    "@jualinaja/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
