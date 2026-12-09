@@ -23,6 +23,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { ActiveDevice } from '../repositories/devices.ts'
 import {
   cashMovements,
+  memberships,
   orderItems,
   orders,
   payments,
@@ -33,6 +34,7 @@ import {
   shifts,
   stockLevels,
   stockMovements,
+  users,
 } from '../schema.ts'
 import { appendChangeLog } from './change-log.ts'
 import { SyncCommandError } from './errors.ts'
@@ -499,6 +501,34 @@ export async function handleSaleCreate(
     throw new SyncCommandError('DUPLICATE_NUMBER', 'Nomor order sudah dipakai', {
       number: order.number,
       orderId: duplicateNumber.id,
+    })
+  }
+
+  const [cashier] = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, order.cashierId))
+    .limit(1)
+  if (!cashier) {
+    await tx.insert(users).values({
+      id: order.cashierId,
+      name: order.cashierName?.trim() || 'Kasir',
+      email: null,
+      phone: null,
+      passwordHash: null,
+      pinHash: null,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    })
+    await tx.insert(memberships).values({
+      id: uuidv7(now + 500),
+      userId: order.cashierId,
+      businessId: device.businessId,
+      role: 'cashier',
+      outletScope: 'all',
+      createdAt: now,
+      updatedAt: now,
     })
   }
 

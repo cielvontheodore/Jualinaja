@@ -159,6 +159,7 @@ export function PaymentDialog({ open, onClose, cart, pricing, onCompleted }: Pay
             deviceId: SESSION.deviceId,
             shiftId: shift.id,
             cashierId: SESSION.userId,
+            cashierName: SESSION.cashierName,
             number,
             clientCreatedAt: createdAt,
             subtotal: pricing.grossSubtotal,

@@ -51,6 +51,7 @@ export interface CreateSaleInput {
   readonly deviceId: string
   readonly shiftId?: string | null
   readonly cashierId: string
+  readonly cashierName?: string
   readonly number: string
   readonly clientCreatedAt: number
   readonly note?: string | null
@@ -112,6 +113,7 @@ export async function createSale(
     deviceId: input.deviceId,
     shiftId: input.shiftId ?? null,
     cashierId: input.cashierId,
+    cashierName: input.cashierName ?? null,
     customerId: null,
     number: input.number,
     status: 'completed' as const,
