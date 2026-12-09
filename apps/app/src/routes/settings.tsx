@@ -1,5 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Cable, Check, ImagePlus, Loader2, Printer, QrCode, Trash2, Usb } from 'lucide-react'
+import {
+  Cable,
+  Check,
+  ImagePlus,
+  Loader2,
+  Network,
+  Printer,
+  QrCode,
+  Trash2,
+  Usb,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AuditSettings } from '../components/audit-settings'
 import { StoreSettings } from '../components/store-settings'
@@ -13,6 +23,7 @@ import {
   type PrinterConnection,
   savePrinterConfig,
   serialApi,
+  tauriAvailable,
   testPrint,
   usbApi,
 } from '../lib/printer'
@@ -23,6 +34,7 @@ const CONNECTION_LABEL: Record<PrinterConnection, string> = {
   html: 'HTML (semua browser)',
   usb: 'USB (WebUSB)',
   serial: 'Serial (Web Serial)',
+  tcp: 'Jaringan / LAN (desktop)',
 }
 
 const BAUD_RATES = [9600, 19200, 38400, 57600, 115200] as const
@@ -55,7 +67,9 @@ export function SettingsPage() {
 
   const usbSupported = usbApi() !== null
   const serialSupported = serialApi() !== null
-  const savedPrinter = form?.connection === 'usb' ? form.usb : form?.serial
+  const tcpSupported = tauriAvailable()
+  const savedPrinter =
+    form?.connection === 'usb' ? form.usb : form?.connection === 'tcp' ? form.tcp : form?.serial
 
   function update<K extends keyof PrinterConfig>(key: K, value: PrinterConfig[K]) {
     setForm((previous) => (previous ? { ...previous, [key]: value } : previous))
@@ -214,10 +228,14 @@ export function SettingsPage() {
                   {CONNECTION_LABEL.serial}
                   {serialSupported ? '' : ' — tidak didukung browser ini'}
                 </option>
+                <option value="tcp" disabled={!tcpSupported}>
+                  {CONNECTION_LABEL.tcp}
+                  {tcpSupported ? '' : ' — hanya di aplikasi desktop'}
+                </option>
               </select>
               <p className="mt-1.5 text-xs leading-5 text-muted">
-                WebUSB dan Web Serial hanya tersedia di Chrome/Edge. Mode HTML memakai dialog cetak
-                browser dan tetap bisa dipakai di Firefox/Safari.
+                WebUSB dan Web Serial hanya tersedia di Chrome/Edge. Printer jaringan dipakai dari
+                aplikasi desktop. Mode HTML memakai dialog cetak browser.
               </p>
             </div>
 
@@ -227,6 +245,8 @@ export function SettingsPage() {
                   <div className="flex items-center gap-2 text-sm">
                     {form.connection === 'usb' ? (
                       <Usb aria-hidden className="size-4 text-muted" strokeWidth={1.75} />
+                    ) : form.connection === 'tcp' ? (
+                      <Network aria-hidden className="size-4 text-muted" strokeWidth={1.75} />
                     ) : (
                       <Cable aria-hidden className="size-4 text-muted" strokeWidth={1.75} />
                     )}
@@ -236,24 +256,30 @@ export function SettingsPage() {
                           ? form.usb
                             ? 'Printer USB tersimpan'
                             : 'Belum ada printer USB'
-                          : form.serial
-                            ? 'Printer serial tersimpan'
-                            : 'Belum ada printer serial')}
+                          : form.connection === 'tcp'
+                            ? form.tcp
+                              ? `${form.tcp.host}:${form.tcp.port}`
+                              : 'Belum ada printer jaringan'
+                            : form.serial
+                              ? 'Printer serial tersimpan'
+                              : 'Belum ada printer serial')}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleConnect}
-                    disabled={busy !== null}
-                    className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
-                  >
-                    {busy === 'connect' ? (
-                      <Loader2 aria-hidden className="size-4 animate-spin" strokeWidth={1.75} />
-                    ) : (
-                      <Usb aria-hidden className="size-4" strokeWidth={1.75} />
-                    )}
-                    {savedPrinter ? 'Ganti printer' : 'Hubungkan'}
-                  </button>
+                  {form.connection !== 'tcp' && (
+                    <button
+                      type="button"
+                      onClick={handleConnect}
+                      disabled={busy !== null}
+                      className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
+                    >
+                      {busy === 'connect' ? (
+                        <Loader2 aria-hidden className="size-4 animate-spin" strokeWidth={1.75} />
+                      ) : (
+                        <Usb aria-hidden className="size-4" strokeWidth={1.75} />
+                      )}
+                      {savedPrinter ? 'Ganti printer' : 'Hubungkan'}
+                    </button>
+                  )}
                 </div>
                 {connected && (
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-accent-strong">
@@ -261,6 +287,49 @@ export function SettingsPage() {
                     Siap dipakai sampai tab ditutup atau printer dicabut.
                   </p>
                 )}
+              </div>
+            )}
+
+            {form.connection === 'tcp' && (
+              <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
+                <div>
+                  <label htmlFor="printer-host" className="text-sm font-medium">
+                    Alamat IP printer
+                  </label>
+                  <input
+                    id="printer-host"
+                    value={form.tcp?.host ?? ''}
+                    onChange={(event) =>
+                      update('tcp', {
+                        host: event.target.value,
+                        port: form.tcp?.port ?? 9100,
+                      })
+                    }
+                    placeholder="192.168.1.50"
+                    className="mt-1.5 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="printer-port" className="text-sm font-medium">
+                    Port
+                  </label>
+                  <input
+                    id="printer-port"
+                    inputMode="numeric"
+                    value={form.tcp?.port ?? 9100}
+                    onChange={(event) =>
+                      update('tcp', {
+                        host: form.tcp?.host ?? '',
+                        port: Number(event.target.value) || 9100,
+                      })
+                    }
+                    className="mt-1.5 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm tabular focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <p className="text-xs leading-5 text-muted sm:col-span-2">
+                  Printer thermal LAN biasanya memakai port 9100. Pastikan printer dan komputer
+                  berada di jaringan yang sama, lalu kirim cetak tes.
+                </p>
               </div>
             )}
 

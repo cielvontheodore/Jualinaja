@@ -1,6 +1,6 @@
 import type { PaperWidth } from '@jualinaja/printing'
 
-export type PrinterConnection = 'html' | 'usb' | 'serial'
+export type PrinterConnection = 'html' | 'usb' | 'serial' | 'tcp'
 
 export interface UsbIdentity {
   readonly vendorId: number
@@ -14,6 +14,11 @@ export interface SerialIdentity {
   readonly usbProductId?: number
 }
 
+export interface TcpIdentity {
+  readonly host: string
+  readonly port: number
+}
+
 export interface PrinterConfig {
   readonly connection: PrinterConnection
   readonly paper: PaperWidth
@@ -24,10 +29,11 @@ export interface PrinterConfig {
   readonly baudRate: number
   readonly usb: UsbIdentity | null
   readonly serial: SerialIdentity | null
+  readonly tcp: TcpIdentity | null
 }
 
 export interface PrinterTransport {
-  readonly kind: 'web-usb' | 'web-serial'
+  readonly kind: 'web-usb' | 'web-serial' | 'tcp'
   readonly label: string
   write(bytes: Uint8Array): Promise<void>
   close(): Promise<void>
@@ -43,9 +49,10 @@ export const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
   baudRate: 9600,
   usb: null,
   serial: null,
+  tcp: null,
 }
 
-const CONNECTIONS: readonly PrinterConnection[] = ['html', 'usb', 'serial']
+const CONNECTIONS: readonly PrinterConnection[] = ['html', 'usb', 'serial', 'tcp']
 const PAPERS: readonly PaperWidth[] = [58, 80]
 const BAUD_RATES = [9600, 19200, 38400, 57600, 115200] as const
 
@@ -82,5 +89,14 @@ export function normalizePrinterConfig(value: unknown): PrinterConfig {
     baudRate,
     usb: input.usb ?? null,
     serial: input.serial ?? null,
+    tcp: normalizeTcp(input.tcp),
   }
+}
+
+function normalizeTcp(value: unknown): TcpIdentity | null {
+  if (!value || typeof value !== 'object') return null
+  const input = value as Partial<TcpIdentity>
+  if (typeof input.host !== 'string' || input.host.trim() === '') return null
+  const port = clampInteger(input.port, 9100, 1, 65_535)
+  return { host: input.host.trim(), port }
 }

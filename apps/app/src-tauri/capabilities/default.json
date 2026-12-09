@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Izin dasar Jualinaja: jendela utama dan SQLite lokal.",
+  "windows": ["main"],
+  "permissions": ["core:default", "sql:default"]
+}

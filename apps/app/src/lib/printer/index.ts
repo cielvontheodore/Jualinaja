@@ -8,11 +8,13 @@ import {
 import { getDatabase } from '../../db'
 import { SESSION } from '../session'
 import { WebSerialTransport } from './serial.ts'
+import { TcpTransport, tauriAvailable } from './tcp.ts'
 import type { PrinterConfig, PrinterTransport } from './types.ts'
 import { normalizePrinterConfig } from './types.ts'
 import { WebUsbTransport } from './usb.ts'
 
 export { serialApi } from './serial.ts'
+export { tauriAvailable } from './tcp.ts'
 export type { PrinterConfig, PrinterConnection } from './types.ts'
 export { DEFAULT_PRINTER_CONFIG, normalizePrinterConfig } from './types.ts'
 export { usbApi } from './usb.ts'
@@ -72,12 +74,29 @@ export async function connectPrinter(config: PrinterConfig): Promise<ConnectResu
     }
   }
 
+  if (config.connection === 'tcp') {
+    if (!tauriAvailable()) {
+      throw new Error('Printer jaringan hanya tersedia di aplikasi desktop.')
+    }
+    if (!config.tcp) {
+      throw new Error('Isi alamat IP dan port printer terlebih dahulu.')
+    }
+    const transport = new TcpTransport(config.tcp.host, config.tcp.port)
+    activeTransport = transport
+    return { label: transport.label, config }
+  }
+
   return { config, label: 'Cetak lewat browser' }
 }
 
 async function ensureTransport(config: PrinterConfig): Promise<PrinterTransport> {
   if (activeTransport) {
-    const expectedKind = config.connection === 'usb' ? 'web-usb' : 'web-serial'
+    const expectedKind =
+      config.connection === 'usb'
+        ? 'web-usb'
+        : config.connection === 'serial'
+          ? 'web-serial'
+          : 'tcp'
     if (activeTransport.kind === expectedKind) return activeTransport
     await disconnectPrinter()
   }
@@ -92,6 +111,14 @@ async function ensureTransport(config: PrinterConfig): Promise<PrinterTransport>
       requestAccess: false,
       baudRate: config.baudRate,
     })
+    return activeTransport
+  }
+
+  if (config.connection === 'tcp') {
+    if (!tauriAvailable() || !config.tcp) {
+      throw new Error('Printer jaringan belum siap. Hubungkan lewat Pengaturan.')
+    }
+    activeTransport = new TcpTransport(config.tcp.host, config.tcp.port)
     return activeTransport
   }
 

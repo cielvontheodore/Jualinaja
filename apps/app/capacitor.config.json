@@ -1,0 +1,17 @@
+{
+  "appId": "app.jualinaja.pos",
+  "appName": "Jualinaja",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorSQLite": {
+      "androidIsEncryption": false,
+      "iosDatabaseLocation": "Library/CapacitorDatabase"
+    }
+  }
+}

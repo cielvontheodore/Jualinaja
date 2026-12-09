@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-surface md:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-surface pl-[env(safe-area-inset-left)] md:flex">
         <div className="flex h-16 items-center gap-2 px-4">
           <span className="flex size-8 items-center justify-center rounded-control bg-accent text-surface">
             <Store aria-hidden className="size-[18px]" strokeWidth={1.75} />
@@ -72,7 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="md:pl-60">
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-line bg-paper/90 px-4 backdrop-blur md:h-16 md:px-6">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-4 border-b border-line bg-paper/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:min-h-16 md:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex size-8 items-center justify-center rounded-control bg-accent text-surface md:hidden">
               <Store aria-hidden className="size-[18px]" strokeWidth={1.75} />
@@ -106,12 +106,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] pb-20 md:pb-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6">
+          {children}
+        </main>
       </div>
 
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
         style={{ gridTemplateColumns: `repeat(${visibleNav.length}, minmax(0, 1fr))` }}
       >
         {visibleNav.map((item) => (

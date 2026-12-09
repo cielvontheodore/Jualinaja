@@ -253,6 +253,8 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 - CI release: matrix Tauri (Linux/Windows/macOS), Android APK, artefak bertanda tangan.
 - Dokumentasi instalasi per platform + model printer yang diuji.
 
+**Status F7 (parsial)**: shell Tauri 2 dan Capacitor 8 memakai satu basis kode dengan driver SQLite native (deteksi otomatis di `apps/app/src/db.ts`), ikon aplikasi, safe area UI, izin kamera Android/iOS, dan printer jaringan/LAN untuk desktop lewat perintah Rust `print_tcp`. Petunjuk build ada di [platform.md](./platform.md). Belum: printer USB desktop, BLE Android, secure token di keychain/Keystore, auto-update, single instance, CI rilis bertanda tangan, dan verifikasi iOS. Web tetap memakai OPFS dan 20 E2E tidak berubah.
+
 **Exit criteria (G4)**: cetak dari desktop (USB/TCP) dan Android (BLE) pada perangkat uji; scan kamera; app bertahan setelah update; tidak ada regresi E2E web.
 
 ---
