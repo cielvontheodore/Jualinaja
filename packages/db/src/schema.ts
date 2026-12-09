@@ -198,6 +198,24 @@ export const productVariants = sqliteTable(
   (table) => [index('product_variants_product_idx').on(table.productId)],
 )
 
+export const productPriceTiers = sqliteTable(
+  'product_price_tiers',
+  {
+    id: text('id').primaryKey(),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    minQty: integer('min_qty').notNull(),
+    totalPrice: integer('total_price').notNull(),
+    label: text('label'),
+    version: integer('version').notNull().default(1),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    deletedAt: integer('deleted_at'),
+  },
+  (table) => [index('product_price_tiers_product_idx').on(table.productId)],
+)
+
 export const shifts = sqliteTable(
   'shifts',
   {

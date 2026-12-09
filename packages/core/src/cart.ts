@@ -1,4 +1,10 @@
-import { type Discount, type OrderPricing, priceOrder, type TaxRate } from './pricing.ts'
+import {
+  type Discount,
+  type OrderPricing,
+  type PriceTier,
+  priceOrder,
+  type TaxRate,
+} from './pricing.ts'
 
 export interface CartLine {
   /** Kunci unik baris; produk + varian + catatan yang sama digabung. */
@@ -13,6 +19,7 @@ export interface CartLine {
   readonly qty: number
   readonly discount?: Discount
   readonly tax?: TaxRate
+  readonly priceTiers?: readonly PriceTier[]
   readonly note?: string
 }
 
@@ -112,6 +119,7 @@ export function priceCart(state: CartState): OrderPricing {
       qty: line.qty,
       discount: line.discount,
       tax: line.tax,
+      priceTiers: line.priceTiers,
     })),
     orderDiscount: state.orderDiscount,
     serviceChargeBps: state.serviceChargeBps,

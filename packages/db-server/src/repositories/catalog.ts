@@ -1,6 +1,6 @@
 import { and, asc, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm'
 import type { ServerOrm } from '../database.ts'
-import { businesses, categories, products, productVariants } from '../schema.ts'
+import { businesses, categories, productPriceTiers, products, productVariants } from '../schema.ts'
 
 export interface ServerVariant {
   readonly id: string
@@ -31,6 +31,14 @@ export interface ServerProduct {
   readonly categoryName: string | null
   readonly version: number
   readonly variants: readonly ServerVariant[]
+  readonly priceTiers: readonly ServerPriceTier[]
+}
+
+export interface ServerPriceTier {
+  readonly id: string
+  readonly minQty: number
+  readonly totalPrice: number
+  readonly label: string | null
 }
 
 export interface ListServerProductsInput {
@@ -127,6 +135,38 @@ export async function listServerProducts(
     )
     .orderBy(asc(productVariants.sortOrder), asc(productVariants.name))
 
+  const tierRows = await orm
+    .select({
+      id: productPriceTiers.id,
+      productId: productPriceTiers.productId,
+      minQty: productPriceTiers.minQty,
+      totalPrice: productPriceTiers.totalPrice,
+      label: productPriceTiers.label,
+    })
+    .from(productPriceTiers)
+    .where(
+      and(
+        inArray(
+          productPriceTiers.productId,
+          rows.map((row) => row.id),
+        ),
+        isNull(productPriceTiers.deletedAt),
+      ),
+    )
+    .orderBy(asc(productPriceTiers.minQty))
+
+  const tiersByProduct = new Map<string, ServerPriceTier[]>()
+  for (const tier of tierRows) {
+    const list = tiersByProduct.get(tier.productId) ?? []
+    list.push({
+      id: tier.id,
+      minQty: tier.minQty,
+      totalPrice: tier.totalPrice,
+      label: tier.label,
+    })
+    tiersByProduct.set(tier.productId, list)
+  }
+
   const variantsByProduct = new Map<string, ServerVariant[]>()
   for (const variant of variantRows) {
     const list = variantsByProduct.get(variant.productId) ?? []
@@ -148,6 +188,7 @@ export async function listServerProducts(
     taxBps: Number(row.taxBps) || 0,
     taxInclusive: Boolean(row.taxInclusive),
     variants: variantsByProduct.get(row.id) ?? [],
+    priceTiers: tiersByProduct.get(row.id) ?? [],
   }))
 }
 

@@ -236,7 +236,7 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Exit criteria**: laporan 50 ribu transaksi < 2 detik; CSV terbuka benar di Excel `id-ID`; audit mencatat semua aksi sensitif; role cashier tidak bisa membuka halaman admin (E2E).
 
-**Status F6 (parsial)**: `/laporan` menampilkan omzet, transaksi, item terjual, laba kotor, diskon, void, refund, breakdown metode bayar, produk terlaris, dan per kasir; filter hari ini/7/30 hari/custom; ekspor CSV. `/produk` punya impor CSV dengan preview, validasi baris, template, dan outbox per produk. `/pengaturan` punya profil toko (nama/alamat/telepon/pembulatan) yang tersinkron lewat `outlet.update`, pajak default inklusif/eksklusif dengan override per produk, metode pembayaran aktif, footer struk + kebijakan tukar, manajemen pengguna (role, tambah kasir, PIN lokal PBKDF2), ganti kasir dengan PIN, audit log dengan filter aksi, serta backup JSON penuh dan restore. Dashboard ringkas dan harga bertingkat per produk belum.
+**Status F6 (parsial)**: `/laporan` menampilkan omzet, transaksi, item terjual, laba kotor, diskon, void, refund, breakdown metode bayar, produk terlaris, dan per kasir; filter hari ini/7/30 hari/custom; ekspor CSV. `/produk` punya impor CSV dengan preview dan **harga bertingkat** (mis. 3 = Rp 100.000) yang dihitung sebagai bundle, disinkronkan, dan tampil di keranjang/struk. `/pengaturan` punya profil toko tersinkron, pajak default inklusif/eksklusif + override per produk, metode pembayaran aktif, footer struk + kebijakan tukar, pengguna + PIN lokal, ganti kasir, audit log dengan filter aksi, serta backup JSON penuh dan restore. Dashboard ringkas belum.
 
 ---
 

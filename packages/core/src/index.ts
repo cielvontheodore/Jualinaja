@@ -26,6 +26,7 @@ export type {
   OrderPricing,
   OrderPricingInput,
   PricedLine,
+  PriceTier,
   TaxRate,
 } from './pricing.ts'
 export { priceOrder } from './pricing.ts'

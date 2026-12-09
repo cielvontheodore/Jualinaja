@@ -4,6 +4,7 @@ import type { Database } from '../database.ts'
 import type { Orm } from '../orm.ts'
 import {
   outbox,
+  productPriceTiers,
   products,
   productVariants,
   stockLevels,
@@ -26,6 +27,7 @@ export interface CreateProductInput {
   readonly trackStock?: boolean
   readonly lowStockThreshold?: number
   readonly taxable?: boolean
+  readonly priceTiers?: readonly PriceTierInput[]
   readonly initialStock?: number
   readonly userId: string
   readonly now?: number
@@ -46,6 +48,7 @@ export interface UpdateProductInput {
   readonly trackStock?: boolean
   readonly lowStockThreshold?: number
   readonly taxable?: boolean
+  readonly priceTiers?: readonly PriceTierInput[]
   readonly userId: string
   readonly now?: number
 }
@@ -56,6 +59,13 @@ export interface ArchiveProductInput {
   readonly baseVersion: number
   readonly userId: string
   readonly now?: number
+}
+
+export interface PriceTierInput {
+  readonly id?: string
+  readonly minQty: number
+  readonly totalPrice: number
+  readonly label?: string | null
 }
 
 export interface ProductWriteResult {
@@ -94,6 +104,61 @@ function normalizeThreshold(value: number | undefined): number {
     throw new Error('Ambang stok rendah harus bilangan bulat tidak negatif')
   }
   return threshold
+}
+
+function normalizePriceTiers(
+  tiers: readonly PriceTierInput[] | undefined,
+): Array<{ id: string; minQty: number; totalPrice: number; label: string | null }> {
+  if (!tiers) return []
+  return tiers.map((tier) => {
+    if (!Number.isInteger(tier.minQty) || tier.minQty < 2) {
+      throw new Error('Qty minimum harga bertingkat harus bilangan bulat minimal 2')
+    }
+    if (!Number.isSafeInteger(tier.totalPrice) || tier.totalPrice < 0) {
+      throw new Error('Harga bertingkat harus rupiah bulat tidak negatif')
+    }
+    return {
+      id: tier.id ?? '',
+      minQty: tier.minQty,
+      totalPrice: tier.totalPrice,
+      label: cleanText(tier.label),
+    }
+  })
+}
+
+async function writePriceTiers(
+  orm: Orm,
+  productId: string,
+  tiers: readonly PriceTierInput[] | undefined,
+  now: number,
+): Promise<
+  Array<{
+    id: string
+    productId: string
+    minQty: number
+    totalPrice: number
+    label: string | null
+    version: number
+    createdAt: number
+    updatedAt: number
+    deletedAt: null
+  }>
+> {
+  await orm.delete(productPriceTiers).where(eq(productPriceTiers.productId, productId))
+  const normalized = normalizePriceTiers(tiers)
+  const rows = normalized.map((tier) => ({
+    id: tier.id || uuidv7(now),
+    productId,
+    minQty: tier.minQty,
+    totalPrice: tier.totalPrice,
+    label: tier.label,
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  }))
+  if (rows.length > 0) await orm.insert(productPriceTiers).values(rows)
+  return rows
 }
 
 function normalizeFields(input: {
@@ -189,6 +254,16 @@ function productPayload(
   businessId: string,
   fields: NormalizedFields,
   taxRateId: string | null,
+  priceTiers: ReadonlyArray<{
+    id: string
+    minQty: number
+    totalPrice: number
+    label: string | null
+    version: number
+    createdAt: number
+    updatedAt: number
+    deletedAt: number | null
+  }>,
   version: number,
   updatedAt: number,
 ): Record<string, unknown> {
@@ -209,6 +284,7 @@ function productPayload(
     isActive: true,
     version,
     updatedAt,
+    priceTiers,
   }
 }
 
@@ -261,6 +337,8 @@ export async function createProduct(
       updatedAt: now,
       deletedAt: null,
     })
+
+    const tierRows = await writePriceTiers(tx.orm, id, input.priceTiers, now)
 
     if (initialStock > 0) {
       const stockMovementId = uuidv7(now)
@@ -323,7 +401,7 @@ export async function createProduct(
       type: 'catalog.upsert',
       payload: {
         baseVersion: 0,
-        product: productPayload(id, input.businessId, fields, taxRateId, 1, now),
+        product: productPayload(id, input.businessId, fields, taxRateId, tierRows, 1, now),
       },
       status: 'pending',
       attempts: 0,
@@ -406,6 +484,8 @@ export async function updateProduct(
       })
       .where(eq(products.id, input.id))
 
+    const tierRows = await writePriceTiers(tx.orm, input.id, input.priceTiers, now)
+
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
       businessId: input.businessId,
@@ -413,7 +493,15 @@ export async function updateProduct(
       type: 'catalog.upsert',
       payload: {
         baseVersion: input.baseVersion,
-        product: productPayload(input.id, input.businessId, fields, taxRateId, version, now),
+        product: productPayload(
+          input.id,
+          input.businessId,
+          fields,
+          taxRateId,
+          tierRows,
+          version,
+          now,
+        ),
       },
       status: 'pending',
       attempts: 0,

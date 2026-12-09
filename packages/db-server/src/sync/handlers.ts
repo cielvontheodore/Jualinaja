@@ -32,6 +32,7 @@ import {
   orders,
   outlets,
   payments,
+  productPriceTiers,
   products,
   productVariants,
   refundItems,
@@ -207,6 +208,24 @@ export async function handleCatalogUpsert(
     }
   }
 
+  await tx.delete(productPriceTiers).where(eq(productPriceTiers.productId, payload.product.id))
+  const tiers = payload.product.priceTiers ?? []
+  if (tiers.length > 0) {
+    await tx.insert(productPriceTiers).values(
+      tiers.map((tier) => ({
+        id: tier.id,
+        productId: tier.productId,
+        minQty: tier.minQty,
+        totalPrice: tier.totalPrice,
+        label: tier.label,
+        version: tier.version,
+        createdAt: tier.createdAt,
+        updatedAt: tier.updatedAt,
+        deletedAt: tier.deletedAt,
+      })),
+    )
+  }
+
   const [saved] = await tx
     .select()
     .from(products)
@@ -216,6 +235,10 @@ export async function handleCatalogUpsert(
     .select()
     .from(productVariants)
     .where(eq(productVariants.productId, payload.product.id))
+  const savedTiers = await tx
+    .select()
+    .from(productPriceTiers)
+    .where(eq(productPriceTiers.productId, payload.product.id))
 
   await appendChangeLog(tx, {
     businessId: device.businessId,
@@ -224,7 +247,7 @@ export async function handleCatalogUpsert(
     rowId: payload.product.id,
     op: existing ? 'update' : 'insert',
     version: saved?.version ?? payload.product.version,
-    payload: { product: saved, variants: savedVariants },
+    payload: { product: saved, variants: savedVariants, priceTiers: savedTiers },
     deviceId: device.id,
     now,
   })

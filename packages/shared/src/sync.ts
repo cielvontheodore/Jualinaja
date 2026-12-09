@@ -167,6 +167,18 @@ export const productVariantPayloadSchema = z.object({
   deletedAt: timestampSchema.nullable(),
 })
 
+export const priceTierPayloadSchema = z.object({
+  id: idSchema,
+  productId: idSchema,
+  minQty: z.number().int().min(2),
+  totalPrice: rupiahSchema,
+  label: z.string().max(80).nullable(),
+  version: z.number().int().positive(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+  deletedAt: timestampSchema.nullable(),
+})
+
 export const productPayloadSchema = z.object({
   id: idSchema,
   businessId: idSchema,
@@ -184,6 +196,7 @@ export const productPayloadSchema = z.object({
   isActive: z.boolean(),
   version: z.number().int().positive(),
   updatedAt: timestampSchema,
+  priceTiers: z.array(priceTierPayloadSchema).optional(),
 })
 
 export const catalogUpsertPayloadSchema = z.object({
@@ -388,6 +401,7 @@ export const syncPayloadSchemas = {
 
 export type ProductPayload = z.infer<typeof productPayloadSchema>
 export type ProductVariantPayload = z.infer<typeof productVariantPayloadSchema>
+export type PriceTierPayload = z.infer<typeof priceTierPayloadSchema>
 export type SaleCreatePayload = z.infer<typeof saleCreatePayloadSchema>
 export type SaleVoidPayload = z.infer<typeof saleVoidPayloadSchema>
 export type SaleRefundPayload = z.infer<typeof saleRefundPayloadSchema>

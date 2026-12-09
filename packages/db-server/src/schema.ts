@@ -319,6 +319,24 @@ export const productVariants = pgTable(
   (table) => [index('product_variants_product_idx').on(table.productId)],
 )
 
+export const productPriceTiers = pgTable(
+  'product_price_tiers',
+  {
+    id: text('id').primaryKey(),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    minQty: integer('min_qty').notNull(),
+    totalPrice: money('total_price').notNull(),
+    label: text('label'),
+    version: integer('version').notNull().default(1),
+    createdAt: epoch('created_at').notNull(),
+    updatedAt: epoch('updated_at').notNull(),
+    deletedAt: epoch('deleted_at'),
+  },
+  (table) => [index('product_price_tiers_product_idx').on(table.productId)],
+)
+
 export const shifts = pgTable(
   'shifts',
   {

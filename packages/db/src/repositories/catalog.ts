@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, like, or, type SQL, sql } from 'drizzle-orm'
 import type { Orm } from '../orm.ts'
-import { categories, products, productVariants } from '../schema.ts'
+import { categories, productPriceTiers, products, productVariants } from '../schema.ts'
 
 export interface CatalogVariant {
   readonly id: string
@@ -32,6 +32,14 @@ export interface CatalogProduct {
   readonly categoryName: string | null
   readonly version: number
   readonly variants: readonly CatalogVariant[]
+  readonly priceTiers: readonly CatalogPriceTier[]
+}
+
+export interface CatalogPriceTier {
+  readonly id: string
+  readonly minQty: number
+  readonly totalPrice: number
+  readonly label: string | null
 }
 
 export interface CatalogCategory {
@@ -135,6 +143,38 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
     )
     .orderBy(asc(productVariants.sortOrder), asc(productVariants.name))
 
+  const tierRows = await orm
+    .select({
+      id: productPriceTiers.id,
+      productId: productPriceTiers.productId,
+      minQty: productPriceTiers.minQty,
+      totalPrice: productPriceTiers.totalPrice,
+      label: productPriceTiers.label,
+    })
+    .from(productPriceTiers)
+    .where(
+      and(
+        inArray(
+          productPriceTiers.productId,
+          rows.map((row) => row.id),
+        ),
+        isNull(productPriceTiers.deletedAt),
+      ),
+    )
+    .orderBy(asc(productPriceTiers.minQty))
+
+  const tiersByProduct = new Map<string, CatalogPriceTier[]>()
+  for (const tier of tierRows) {
+    const list = tiersByProduct.get(tier.productId) ?? []
+    list.push({
+      id: tier.id,
+      minQty: tier.minQty,
+      totalPrice: tier.totalPrice,
+      label: tier.label,
+    })
+    tiersByProduct.set(tier.productId, list)
+  }
+
   const variantsByProduct = new Map<string, CatalogVariant[]>()
   for (const variant of variantRows) {
     const list = variantsByProduct.get(variant.productId) ?? []
@@ -156,6 +196,7 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
     taxBps: Number(row.taxBps) || 0,
     taxInclusive: Boolean(row.taxInclusive),
     variants: variantsByProduct.get(row.id) ?? [],
+    priceTiers: tiersByProduct.get(row.id) ?? [],
   }))
 }
 

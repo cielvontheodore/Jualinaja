@@ -37,4 +37,8 @@ export const migrations: readonly Migration[] = [
     id: '0007_wealthy_gargoyle',
     sql: 'ALTER TABLE `tax_rates` ADD `version` integer DEFAULT 1 NOT NULL;',
   },
+  {
+    id: '0008_blue_zaladane',
+    sql: 'CREATE TABLE `product_price_tiers` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`product_id` text NOT NULL,\n\t`min_qty` integer NOT NULL,\n\t`total_price` integer NOT NULL,\n\t`label` text,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`created_at` integer NOT NULL,\n\t`updated_at` integer NOT NULL,\n\t`deleted_at` integer,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE cascade\n);\n--> statement-breakpoint\nCREATE INDEX `product_price_tiers_product_idx` ON `product_price_tiers` (`product_id`);',
+  },
 ]

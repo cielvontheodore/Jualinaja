@@ -94,6 +94,13 @@ export function CartPanel({
                       <p className="text-xs text-muted tabular">
                         {formatRupiah(line.unitPrice)} · {line.unit}
                       </p>
+                      {line.priceTiers && line.priceTiers.length > 0 && (
+                        <p className="mt-0.5 text-[11px] text-accent-strong tabular">
+                          {line.priceTiers
+                            .map((tier) => `${tier.minQty} = ${formatRupiah(tier.totalPrice)}`)
+                            .join(' · ')}
+                        </p>
+                      )}
                       {line.note && (
                         <p className="mt-0.5 text-[11px] leading-4 text-muted">
                           Catatan: {line.note}

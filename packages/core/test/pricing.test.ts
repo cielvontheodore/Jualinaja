@@ -173,3 +173,66 @@ describe('priceOrder', () => {
     ).toThrow()
   })
 })
+
+describe('price tiers', () => {
+  const tiers = [{ minQty: 3, totalPrice: 100_000 }]
+
+  it('applies bundle price and leaves the remainder at normal price', () => {
+    const cases = [
+      { qty: 1, total: 35_000, discount: 0 },
+      { qty: 2, total: 70_000, discount: 0 },
+      { qty: 3, total: 100_000, discount: 5_000 },
+      { qty: 4, total: 135_000, discount: 5_000 },
+      { qty: 6, total: 200_000, discount: 10_000 },
+    ]
+
+    for (const testCase of cases) {
+      const pricing = priceOrder({
+        lines: [{ id: 'a', unitPrice: 35_000, qty: testCase.qty, priceTiers: tiers }],
+      })
+      expect(pricing.lines[0]?.tierDiscount).toBe(testCase.discount)
+      expect(pricing.total).toBe(testCase.total)
+    }
+  })
+
+  it('uses the cheapest combination across multiple tiers', () => {
+    const pricing = priceOrder({
+      lines: [
+        {
+          id: 'a',
+          unitPrice: 35_000,
+          qty: 6,
+          priceTiers: [
+            { minQty: 3, totalPrice: 100_000 },
+            { minQty: 5, totalPrice: 160_000 },
+          ],
+        },
+      ],
+    })
+    expect(pricing.total).toBe(195_000)
+  })
+
+  it('applies manual discount after the tier discount', () => {
+    const pricing = priceOrder({
+      lines: [
+        {
+          id: 'a',
+          unitPrice: 35_000,
+          qty: 3,
+          priceTiers: tiers,
+          discount: { kind: 'percent', bps: 1_000 },
+        },
+      ],
+    })
+    expect(pricing.lines[0]?.tierDiscount).toBe(5_000)
+    expect(pricing.itemDiscountTotal).toBe(15_000)
+    expect(pricing.total).toBe(90_000)
+  })
+
+  it('does not apply tiers to fractional quantity', () => {
+    const pricing = priceOrder({
+      lines: [{ id: 'a', unitPrice: 35_000, qty: 3.5, priceTiers: tiers }],
+    })
+    expect(pricing.lines[0]?.tierDiscount).toBe(0)
+  })
+})

@@ -9,12 +9,18 @@ export interface TaxRate {
   readonly inclusive: boolean
 }
 
+export interface PriceTier {
+  readonly minQty: number
+  readonly totalPrice: number
+}
+
 export interface CartLineInput {
   readonly id: string
   readonly unitPrice: number
   readonly qty: number
   readonly discount?: Discount
   readonly tax?: TaxRate
+  readonly priceTiers?: readonly PriceTier[]
 }
 
 export interface OrderPricingInput {
@@ -30,6 +36,7 @@ export interface PricedLine {
   readonly unitPrice: number
   readonly qty: number
   readonly lineGross: number
+  readonly tierDiscount: number
   readonly lineDiscount: number
   readonly lineNet: number
   readonly orderDiscountShare: number
@@ -76,6 +83,38 @@ function discountFor(discount: Discount | undefined, base: number, label: string
   return Math.min(percentOf(base, discount.bps), base)
 }
 
+/** Diskon otomatis dari harga bertingkat; memakai kombinasi bundle termurah. */
+function tierDiscountFor(
+  unitPrice: number,
+  qty: number,
+  tiers: readonly PriceTier[] | undefined,
+): number {
+  if (!tiers || tiers.length === 0 || !Number.isInteger(qty) || qty <= 0) return 0
+  const usable = tiers.filter(
+    (tier) =>
+      Number.isInteger(tier.minQty) &&
+      tier.minQty >= 2 &&
+      Number.isSafeInteger(tier.totalPrice) &&
+      tier.totalPrice >= 0 &&
+      tier.totalPrice < tier.minQty * unitPrice,
+  )
+  if (usable.length === 0) return 0
+
+  const units = Math.floor(qty)
+  const cost = new Array<number>(units + 1).fill(Number.POSITIVE_INFINITY)
+  cost[0] = 0
+  for (let index = 1; index <= units; index += 1) {
+    cost[index] = (cost[index - 1] ?? 0) + unitPrice
+    for (const tier of usable) {
+      if (tier.minQty > index) continue
+      const previous = cost[index - tier.minQty] ?? Number.POSITIVE_INFINITY
+      cost[index] = Math.min(cost[index] ?? Number.POSITIVE_INFINITY, previous + tier.totalPrice)
+    }
+  }
+
+  return Math.max(0, units * unitPrice - (cost[units] ?? units * unitPrice))
+}
+
 /**
  * Hitung order sesuai urutan di docs/functionalities.md §2.2.
  * Semua nilai kembali adalah integer rupiah.
@@ -91,7 +130,13 @@ export function priceOrder(input: OrderPricingInput): OrderPricing {
     assertQty(line.qty)
 
     const lineGross = roundHalfUp(line.unitPrice * line.qty)
-    const lineDiscount = discountFor(line.discount, lineGross, `discount for ${line.id}`)
+    const tierDiscount = tierDiscountFor(line.unitPrice, line.qty, line.priceTiers)
+    const manualDiscount = discountFor(
+      line.discount,
+      lineGross - tierDiscount,
+      `discount for ${line.id}`,
+    )
+    const lineDiscount = tierDiscount + manualDiscount
     const lineNet = lineGross - lineDiscount
 
     return {
@@ -99,6 +144,7 @@ export function priceOrder(input: OrderPricingInput): OrderPricing {
       unitPrice: line.unitPrice,
       qty: line.qty,
       lineGross,
+      tierDiscount,
       lineDiscount,
       lineNet,
       tax: line.tax,
@@ -149,6 +195,7 @@ export function priceOrder(input: OrderPricingInput): OrderPricing {
       unitPrice: line.unitPrice,
       qty: line.qty,
       lineGross: line.lineGross,
+      tierDiscount: line.tierDiscount,
       lineDiscount: line.lineDiscount,
       lineNet: line.lineNet,
       orderDiscountShare: orderDiscountShares[index] ?? 0,

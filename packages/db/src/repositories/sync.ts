@@ -23,6 +23,7 @@ import {
   orders,
   outlets,
   payments,
+  productPriceTiers,
   products,
   productVariants,
   refundItems,
@@ -146,6 +147,24 @@ async function upsertProduct(
           deletedAt: variant.deletedAt,
         },
       })
+  }
+
+  await orm.delete(productPriceTiers).where(eq(productPriceTiers.productId, product.id))
+  const tiers = product.priceTiers ?? []
+  if (tiers.length > 0) {
+    await orm.insert(productPriceTiers).values(
+      tiers.map((tier) => ({
+        id: tier.id,
+        productId: tier.productId,
+        minQty: tier.minQty,
+        totalPrice: tier.totalPrice,
+        label: tier.label,
+        version: tier.version,
+        createdAt: tier.createdAt,
+        updatedAt: tier.updatedAt,
+        deletedAt: tier.deletedAt,
+      })),
+    )
   }
 }
 
@@ -534,6 +553,12 @@ export interface BootstrapPayload {
       readonly stock: number
       readonly isDefault: boolean
     }>
+    readonly priceTiers: ReadonlyArray<{
+      readonly id: string
+      readonly minQty: number
+      readonly totalPrice: number
+      readonly label: string | null
+    }>
   }>
   readonly stockLevels: ReadonlyArray<{
     readonly productId: string
@@ -712,6 +737,17 @@ export async function applyBootstrap(
           isActive: true,
           version: product.version,
           updatedAt: now,
+          priceTiers: product.priceTiers.map((tier) => ({
+            id: tier.id,
+            productId: product.id,
+            minQty: tier.minQty,
+            totalPrice: tier.totalPrice,
+            label: tier.label,
+            version: 1,
+            createdAt: now,
+            updatedAt: now,
+            deletedAt: null,
+          })),
         },
         product.variants.map((variant) => ({
           id: variant.id,

@@ -20,6 +20,14 @@ interface ProductDialogProps {
   readonly onSaved: (message: string) => void
 }
 
+interface TierForm {
+  id?: string
+  key?: string
+  minQty: string
+  totalPrice: string
+  label: string
+}
+
 interface FormState {
   name: string
   categoryId: string
@@ -32,6 +40,7 @@ interface FormState {
   taxable: boolean
   lowStockThreshold: string
   initialStock: string
+  priceTiers: TierForm[]
 }
 
 function emptyForm(): FormState {
@@ -47,6 +56,7 @@ function emptyForm(): FormState {
     taxable: true,
     lowStockThreshold: '5',
     initialStock: '0',
+    priceTiers: [],
   }
 }
 
@@ -63,6 +73,12 @@ function formFrom(product: CatalogProduct): FormState {
     taxable: product.taxRateId !== null,
     lowStockThreshold: String(product.lowStockThreshold),
     initialStock: '0',
+    priceTiers: product.priceTiers.map((tier) => ({
+      id: tier.id,
+      minQty: String(tier.minQty),
+      totalPrice: String(tier.totalPrice),
+      label: tier.label ?? '',
+    })),
   }
 }
 
@@ -139,6 +155,24 @@ export function ProductDialog({
     const costPrice = parseMoney(form.costPrice)
     const initialStock = Number.parseFloat(form.initialStock.replace(',', '.')) || 0
     const lowStockThreshold = Number.parseInt(form.lowStockThreshold, 10) || 0
+    const priceTiers = form.priceTiers
+      .filter((tier) => tier.minQty.trim() !== '' && tier.totalPrice.trim() !== '')
+      .map((tier) => ({
+        ...(tier.id ? { id: tier.id } : {}),
+        minQty: Number.parseInt(tier.minQty, 10),
+        totalPrice: parseMoney(tier.totalPrice),
+        label: tier.label.trim() || null,
+      }))
+    for (const tier of priceTiers) {
+      if (!Number.isInteger(tier.minQty) || tier.minQty < 2) {
+        setError('Qty minimum harga bertingkat harus minimal 2')
+        return
+      }
+      if (tier.totalPrice <= 0) {
+        setError('Harga bertingkat harus lebih dari nol')
+        return
+      }
+    }
     if (initialStock < 0) {
       setError('Stok awal tidak boleh negatif')
       return
@@ -160,6 +194,7 @@ export function ProductDialog({
           trackStock: form.trackStock,
           taxable: form.taxable,
           lowStockThreshold,
+          priceTiers,
           userId: SESSION.userId,
         })
         onSaved(`Produk "${name}" diperbarui.`)
@@ -177,6 +212,7 @@ export function ProductDialog({
           trackStock: form.trackStock,
           taxable: form.taxable,
           lowStockThreshold,
+          priceTiers,
           initialStock,
           userId: SESSION.userId,
         })
@@ -262,6 +298,99 @@ export function ProductDialog({
               className="mt-1 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm tabular focus:border-accent focus:outline-none"
             />
           </label>
+        </div>
+
+        <div className="rounded-control border border-line bg-surface-muted px-3 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-medium text-muted">Harga bertingkat</p>
+              <p className="text-[11px] text-faint">
+                Contoh: qty 3 = Rp 100.000. Sisa qty tetap harga normal.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setForm((previous) => ({
+                  ...previous,
+                  priceTiers: [
+                    ...previous.priceTiers,
+                    { key: crypto.randomUUID(), minQty: '', totalPrice: '', label: '' },
+                  ],
+                }))
+              }
+              className="h-8 rounded-control border border-line bg-surface px-2.5 text-xs font-medium hover:bg-surface"
+            >
+              Tambah tier
+            </button>
+          </div>
+          {form.priceTiers.length > 0 && (
+            <div className="mt-2 space-y-2">
+              {form.priceTiers.map((tier, index) => (
+                <div key={tier.id ?? tier.key} className="grid grid-cols-[80px_1fr_1fr_auto] gap-2">
+                  <input
+                    value={tier.minQty}
+                    onChange={(event) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        priceTiers: previous.priceTiers.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, minQty: event.target.value } : item,
+                        ),
+                      }))
+                    }
+                    inputMode="numeric"
+                    aria-label={`Qty minimum tier ${index + 1}`}
+                    placeholder="Qty"
+                    className="h-9 rounded-control border border-line bg-surface px-2 text-sm tabular focus:border-accent focus:outline-none"
+                  />
+                  <input
+                    value={tier.totalPrice}
+                    onChange={(event) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        priceTiers: previous.priceTiers.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, totalPrice: event.target.value } : item,
+                        ),
+                      }))
+                    }
+                    inputMode="numeric"
+                    aria-label={`Harga tier ${index + 1}`}
+                    placeholder="Rp total"
+                    className="h-9 rounded-control border border-line bg-surface px-2 text-sm tabular focus:border-accent focus:outline-none"
+                  />
+                  <input
+                    value={tier.label}
+                    onChange={(event) =>
+                      setForm((previous) => ({
+                        ...previous,
+                        priceTiers: previous.priceTiers.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, label: event.target.value } : item,
+                        ),
+                      }))
+                    }
+                    aria-label={`Label tier ${index + 1}`}
+                    placeholder="Label (opsional)"
+                    className="h-9 rounded-control border border-line bg-surface px-2 text-sm focus:border-accent focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((previous) => ({
+                        ...previous,
+                        priceTiers: previous.priceTiers.filter(
+                          (_, itemIndex) => itemIndex !== index,
+                        ),
+                      }))
+                    }
+                    aria-label={`Hapus tier ${index + 1}`}
+                    className="flex size-9 items-center justify-center rounded-control text-muted hover:bg-danger-soft hover:text-danger"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

@@ -85,6 +85,14 @@ export function PosPage() {
         ...(product.taxBps > 0
           ? { tax: { bps: product.taxBps, inclusive: product.taxInclusive } }
           : {}),
+        ...(product.priceTiers.length > 0
+          ? {
+              priceTiers: product.priceTiers.map((tier) => ({
+                minQty: tier.minQty,
+                totalPrice: tier.totalPrice,
+              })),
+            }
+          : {}),
       }),
     )
   }
@@ -411,6 +419,13 @@ export function PosPage() {
                     {lowStock && (
                       <span className="mt-1 inline-flex w-fit rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-medium text-warning">
                         Stok rendah
+                      </span>
+                    )}
+                    {product.priceTiers.length > 0 && (
+                      <span className="mt-1 inline-flex w-fit rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent-strong">
+                        {product.priceTiers
+                          .map((tier) => `${tier.minQty} = ${formatRupiah(tier.totalPrice)}`)
+                          .join(' · ')}
                       </span>
                     )}
                     {inCart > 0 && (
