@@ -222,6 +222,7 @@ export async function createSale(
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: input.businessId,
       mutationId: input.id,
       type: 'sale.create',
       payload: {
@@ -340,6 +341,7 @@ export async function voidSale(database: Database, input: VoidSaleInput): Promis
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: order.businessId,
       mutationId: `void-${order.id}`,
       type: 'sale.void',
       payload: {

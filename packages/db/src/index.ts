@@ -36,6 +36,13 @@ export {
   nextOrderNumber,
   voidSale,
 } from './repositories/orders.ts'
+export type { OutboxSyncRow } from './repositories/outbox.ts'
+export {
+  getSyncCursor,
+  listOutboxForSync,
+  markOutboxStatus,
+  setSyncCursor,
+} from './repositories/outbox.ts'
 export type {
   ArchiveProductInput,
   CreateProductInput,
@@ -72,6 +79,16 @@ export {
   getShiftSummary,
   openShift,
 } from './repositories/shifts.ts'
+export type { BootstrapPayload, StoredConflict, SyncChangeInput } from './repositories/sync.ts'
+export {
+  applyBootstrap,
+  applySyncChange,
+  clearSyncConflicts,
+  deleteSyncConflict,
+  findLocalProduct,
+  listSyncConflicts,
+  storeSyncConflict,
+} from './repositories/sync.ts'
 export type { SeedOptions, SeedResult } from './seed.ts'
 export {
   CATEGORIES as SEED_CATEGORIES,

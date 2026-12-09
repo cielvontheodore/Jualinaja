@@ -1,5 +1,6 @@
 import {
   changeLog,
+  getServerBusiness,
   listServerCategories,
   listServerProducts,
   memberships,
@@ -102,63 +103,73 @@ export function registerSyncRoutes(app: FastifyInstance): void {
     const database = getServerDatabase()
     const orm = database.orm
 
-    const [products, categories, outletRows, userRows, settingRows, levelRows, cursorRows] =
-      await Promise.all([
-        listServerProducts(orm, {
-          businessId: device.businessId,
-          outletId: device.outletId,
-        }),
-        listServerCategories(orm, device.businessId),
-        orm
-          .select({
-            id: outlets.id,
-            code: outlets.code,
-            name: outlets.name,
-            address: outlets.address,
-            taxMode: outlets.taxMode,
-            serviceChargeBps: outlets.serviceChargeBps,
-            roundingTo: outlets.roundingTo,
-            isActive: outlets.isActive,
-          })
-          .from(outlets)
-          .where(and(eq(outlets.businessId, device.businessId), isNull(outlets.deletedAt))),
-        orm
-          .select({ id: users.id, name: users.name, status: users.status })
-          .from(users)
-          .innerJoin(memberships, eq(users.id, memberships.userId))
-          .where(eq(memberships.businessId, device.businessId)),
-        orm
-          .select({
-            scope: settings.scope,
-            scopeId: settings.scopeId,
-            key: settings.key,
-            value: settings.value,
-            updatedAt: settings.updatedAt,
-          })
-          .from(settings)
-          .where(
-            or(
-              eq(settings.scopeId, device.businessId),
-              eq(settings.scopeId, device.outletId),
-              eq(settings.scopeId, device.id),
-            ),
+    const [
+      products,
+      categories,
+      outletRows,
+      userRows,
+      settingRows,
+      levelRows,
+      cursorRows,
+      business,
+    ] = await Promise.all([
+      listServerProducts(orm, {
+        businessId: device.businessId,
+        outletId: device.outletId,
+      }),
+      listServerCategories(orm, device.businessId),
+      orm
+        .select({
+          id: outlets.id,
+          code: outlets.code,
+          name: outlets.name,
+          address: outlets.address,
+          taxMode: outlets.taxMode,
+          serviceChargeBps: outlets.serviceChargeBps,
+          roundingTo: outlets.roundingTo,
+          isActive: outlets.isActive,
+        })
+        .from(outlets)
+        .where(and(eq(outlets.businessId, device.businessId), isNull(outlets.deletedAt))),
+      orm
+        .select({ id: users.id, name: users.name, status: users.status })
+        .from(users)
+        .innerJoin(memberships, eq(users.id, memberships.userId))
+        .where(eq(memberships.businessId, device.businessId)),
+      orm
+        .select({
+          scope: settings.scope,
+          scopeId: settings.scopeId,
+          key: settings.key,
+          value: settings.value,
+          updatedAt: settings.updatedAt,
+        })
+        .from(settings)
+        .where(
+          or(
+            eq(settings.scopeId, device.businessId),
+            eq(settings.scopeId, device.outletId),
+            eq(settings.scopeId, device.id),
           ),
-        orm
-          .select({
-            productId: stockLevels.productId,
-            variantId: stockLevels.variantId,
-            qty: stockLevels.qty,
-          })
-          .from(stockLevels)
-          .where(eq(stockLevels.outletId, device.outletId)),
-        orm
-          .select({ cursor: sql<number>`coalesce(max(${changeLog.seq}), 0)` })
-          .from(changeLog)
-          .where(eq(changeLog.businessId, device.businessId)),
-      ])
+        ),
+      orm
+        .select({
+          productId: stockLevels.productId,
+          variantId: stockLevels.variantId,
+          qty: stockLevels.qty,
+        })
+        .from(stockLevels)
+        .where(eq(stockLevels.outletId, device.outletId)),
+      orm
+        .select({ cursor: sql<number>`coalesce(max(${changeLog.seq}), 0)` })
+        .from(changeLog)
+        .where(eq(changeLog.businessId, device.businessId)),
+      getServerBusiness(orm, device.businessId),
+    ])
 
     return {
       device: { id: device.id, name: device.name, outletId: device.outletId },
+      business,
       cursor: Number(cursorRows[0]?.cursor ?? 0),
       products,
       categories,

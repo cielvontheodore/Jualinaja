@@ -51,7 +51,7 @@ describe('createProduct', () => {
     const outbox = await database.driver.all<{ type: string }>(
       'SELECT type FROM outbox ORDER BY created_at',
     )
-    expect(outbox.map((row) => row.type)).toEqual(['stock.adjust', 'catalog.upsert'])
+    expect(outbox.map((row) => row.type)).toEqual(['catalog.upsert', 'stock.adjust'])
   })
 
   it('rejects duplicate barcodes from products and variants', async () => {

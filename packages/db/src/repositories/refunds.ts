@@ -262,6 +262,7 @@ export async function refundSale(
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: input.businessId,
       mutationId: `refund-${input.id}`,
       type: 'sale.refund',
       payload: {

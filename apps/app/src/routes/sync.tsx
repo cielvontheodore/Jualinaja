@@ -1,6 +1,15 @@
-import { CloudOff, RefreshCw } from 'lucide-react'
+import { Cloud, CloudOff, RefreshCw, Unplug } from 'lucide-react'
+import { ConnectPanel } from '../components/connect-panel'
+import { useSync } from '../components/sync-provider'
 import { formatDateTime } from '../lib/format'
-import { type OutboxRow, useOutboxEntries, useOutboxSummary } from '../lib/queries'
+import {
+  type OutboxRow,
+  useOutboxEntries,
+  useOutboxSummary,
+  useSyncConflicts,
+} from '../lib/queries'
+import { clearStoredSession } from '../lib/session'
+import { clearSyncConfig, loadSyncConfig } from '../lib/sync/config'
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Menunggu',
@@ -73,9 +82,42 @@ function OutboxTable({ rows }: { readonly rows: readonly OutboxRow[] }) {
   )
 }
 
+function ConflictList() {
+  const conflicts = useSyncConflicts()
+  if (conflicts.isPending) return null
+  if (!conflicts.data || conflicts.data.length === 0) return null
+
+  return (
+    <section className="mt-5">
+      <h2 className="text-sm font-semibold">Konflik sinkronisasi</h2>
+      <p className="mt-0.5 text-xs text-muted">
+        Perubahan ini tidak diterapkan otomatis. Data lokal tetap aman.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {conflicts.data.map((conflict) => (
+          <li
+            key={conflict.id}
+            className="rounded-card border border-warning/30 bg-warning-soft px-4 py-3"
+          >
+            <p className="text-sm font-medium text-warning">
+              {conflict.entity} · {conflict.code}
+            </p>
+            {conflict.message && <p className="mt-0.5 text-xs text-warning">{conflict.message}</p>}
+            <p className="mt-1 text-[11px] text-muted tabular">
+              Mutation {conflict.mutationId} · {formatDateTime(conflict.createdAt)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function SyncPage() {
+  const config = loadSyncConfig()
   const entries = useOutboxEntries()
   const summary = useOutboxSummary()
+  const sync = useSync()
 
   const cards = [
     { label: 'Menunggu', value: summaryCount(summary.data, 'pending') },
@@ -84,23 +126,89 @@ export function SyncPage() {
     { label: 'Terkirim', value: summaryCount(summary.data, 'acked') },
   ]
 
+  function handleForget() {
+    const ok = window.confirm(
+      'Lupakan perangkat ini? Data lokal tetap ada, tetapi sync berhenti sampai pairing ulang.',
+    )
+    if (!ok) return
+    clearSyncConfig()
+    clearStoredSession()
+    window.location.reload()
+  }
+
   return (
-    <div className="px-4 py-5 md:px-6">
+    <div className="max-w-4xl px-4 py-5 md:px-6">
       <div className="flex items-end justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Sinkronisasi</h1>
-          <p className="mt-0.5 text-sm text-muted">Antrean perubahan lokal menuju server.</p>
+          <p className="mt-0.5 text-sm text-muted">Antrean perubahan lokal dan server.</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted">
-          <CloudOff aria-hidden className="size-3.5" strokeWidth={1.75} />
-          Belum aktif
+          {config ? (
+            <Cloud aria-hidden className="size-3.5" strokeWidth={1.75} />
+          ) : (
+            <CloudOff aria-hidden className="size-3.5" strokeWidth={1.75} />
+          )}
+          {config ? 'Terhubung' : 'Belum aktif'}
         </span>
       </div>
 
-      <p className="mt-4 rounded-card border border-line bg-surface px-4 py-3 text-sm leading-6 text-muted">
-        Semua transaksi tersimpan di perangkat ini dan dicatat ke outbox. Pengiriman ke server
-        otomatis belum tersedia; ini masuk tahap F4. Sampai saat itu, jangan hapus data situs.
-      </p>
+      {config ? (
+        <section className="mt-4 rounded-card border border-line bg-surface px-4 py-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold">{config.deviceName}</p>
+              <p className="mt-0.5 text-xs text-muted">
+                {config.businessId.slice(-6)} · outlet {config.outletId.slice(-6)}
+              </p>
+              <p className="mt-0.5 text-xs text-muted">
+                Terakhir sync:{' '}
+                {config.lastSyncAt ? formatDateTime(config.lastSyncAt) : 'belum pernah'}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void sync.syncNow()}
+                disabled={sync.running}
+                className="inline-flex h-10 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-strong disabled:opacity-60"
+              >
+                <RefreshCw
+                  aria-hidden
+                  className={sync.running ? 'size-4 animate-spin' : 'size-4'}
+                  strokeWidth={1.75}
+                />
+                {sync.running ? 'Menyinkron…' : 'Sinkron sekarang'}
+              </button>
+              <button
+                type="button"
+                onClick={handleForget}
+                className="inline-flex size-10 items-center justify-center rounded-control border border-line bg-surface text-muted hover:bg-danger-soft hover:text-danger"
+                aria-label="Lupakan perangkat"
+                title="Lupakan perangkat"
+              >
+                <Unplug aria-hidden className="size-4" strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+          {sync.lastResult?.error && (
+            <p
+              role="status"
+              className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-xs text-danger"
+            >
+              {sync.lastResult.error}
+            </p>
+          )}
+          {sync.lastResult && !sync.lastResult.error && !sync.lastResult.skipped && (
+            <p className="mt-3 text-xs text-muted">
+              {sync.lastResult.pushed} terkirim · {sync.lastResult.pulled} diterima
+              {sync.lastResult.conflicts > 0 ? ` · ${sync.lastResult.conflicts} konflik` : ''}
+            </p>
+          )}
+        </section>
+      ) : (
+        <ConnectPanel />
+      )}
 
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map((card) => (
@@ -128,6 +236,8 @@ export function SyncPage() {
           <OutboxTable rows={entries.data ?? []} />
         )}
       </div>
+
+      <ConflictList />
     </div>
   )
 }

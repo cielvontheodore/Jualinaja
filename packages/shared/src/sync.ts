@@ -205,6 +205,79 @@ export const stockMovementTypeSchema = z.enum([
   'waste',
 ])
 
+export const stockMovementChangeSchema = z.object({
+  id: idSchema,
+  outletId: idSchema,
+  productId: idSchema,
+  variantId: nullableId,
+  qtyDelta: z.number(),
+  type: stockMovementTypeSchema,
+  referenceId: nullableId.optional(),
+  note: nullableText.optional(),
+  createdAt: timestampSchema,
+})
+
+export const serverOrderSchema = z.object({
+  id: idSchema,
+  businessId: idSchema,
+  outletId: idSchema,
+  deviceId: idSchema,
+  shiftId: nullableId,
+  customerId: nullableId.optional(),
+  cashierId: idSchema,
+  number: z.string().min(1).max(80),
+  status: orderStatusSchema,
+  subtotal: rupiahSchema,
+  itemDiscountTotal: rupiahSchema,
+  orderDiscountTotal: rupiahSchema,
+  taxTotal: rupiahSchema,
+  serviceCharge: rupiahSchema,
+  rounding: rupiahSchema,
+  total: rupiahSchema,
+  paidTotal: rupiahSchema,
+  changeDue: rupiahSchema,
+  note: nullableText,
+  clientCreatedAt: timestampSchema,
+  serverCreatedAt: timestampSchema.nullable().optional(),
+  voidedAt: timestampSchema.nullable().optional(),
+  voidReason: nullableText.optional(),
+  needsReview: z.boolean().optional(),
+  needsReviewReason: nullableText.optional(),
+  version: z.number().int().positive(),
+})
+
+export const orderChangeSchema = z.object({
+  order: serverOrderSchema,
+  items: z.array(saleItemPayloadSchema).optional(),
+  payments: z.array(salePaymentPayloadSchema).optional(),
+  stockMovements: z.array(stockMovementChangeSchema).optional(),
+})
+
+export const refundChangeSchema = z.object({
+  refund: saleRefundPayloadSchema.shape.refund,
+  items: saleRefundPayloadSchema.shape.items,
+  stockMovements: z.array(stockMovementChangeSchema).optional(),
+})
+
+export const shiftChangeSchema = z
+  .object({
+    shiftId: idSchema,
+    outletId: idSchema.optional(),
+    deviceId: idSchema.optional(),
+    openedBy: idSchema.optional(),
+    openingFloat: rupiahSchema.optional(),
+    openedAt: timestampSchema.optional(),
+    note: nullableText.optional(),
+    status: z.enum(['open', 'closed']),
+    closedBy: idSchema.nullable().optional(),
+    closedAt: timestampSchema.nullable().optional(),
+    expectedCash: rupiahSchema.nullable().optional(),
+    countedCash: rupiahSchema.nullable().optional(),
+    difference: z.number().int().nullable().optional(),
+    version: z.number().int().positive(),
+  })
+  .passthrough()
+
 export const stockAdjustPayloadSchema = z.object({
   stockMovementId: idSchema,
   productId: idSchema,
@@ -246,6 +319,8 @@ export const cashMovementPayloadSchema = z.object({
   createdBy: idSchema,
   createdAt: timestampSchema,
 })
+
+export const cashMovementChangeSchema = cashMovementPayloadSchema
 
 export const syncPayloadSchemas = {
   'sale.create': saleCreatePayloadSchema,

@@ -261,6 +261,8 @@ export const orders = sqliteTable(
     serverCreatedAt: integer('server_created_at'),
     voidedAt: integer('voided_at'),
     voidReason: text('void_reason'),
+    needsReview: integer('needs_review', { mode: 'boolean' }).notNull().default(false),
+    needsReviewReason: text('needs_review_reason'),
     version: integer('version').notNull().default(1),
   },
   (table) => [
@@ -467,6 +469,7 @@ export const outbox = sqliteTable(
   'outbox',
   {
     id: text('id').primaryKey(),
+    businessId: text('business_id'),
     mutationId: text('mutation_id').notNull(),
     type: text('type').notNull(),
     payload: text('payload', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
@@ -504,3 +507,16 @@ export const settings = sqliteTable(
   },
   (table) => [uniqueIndex('settings_scope_key_idx').on(table.scope, table.scopeId, table.key)],
 )
+
+/** Konflik yang tidak bisa diterapkan otomatis dari server; disimpan sampai user memutuskan. */
+export const syncConflicts = sqliteTable('sync_conflicts', {
+  id: text('id').primaryKey(),
+  mutationId: text('mutation_id').notNull(),
+  entity: text('entity').notNull(),
+  rowId: text('row_id'),
+  code: text('code').notNull(),
+  message: text('message'),
+  local: text('local', { mode: 'json' }).$type<unknown>(),
+  remote: text('remote', { mode: 'json' }).$type<unknown>(),
+  createdAt: integer('created_at').notNull(),
+})

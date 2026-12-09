@@ -258,6 +258,7 @@ export async function createProduct(
 
       await tx.orm.insert(outbox).values({
         id: uuidv7(now),
+        businessId: input.businessId,
         mutationId: `stock-initial-${id}`,
         type: 'stock.adjust',
         payload: {
@@ -276,13 +277,14 @@ export async function createProduct(
         attempts: 0,
         lastError: null,
         nextRetryAt: null,
-        createdAt: now,
-        updatedAt: now,
+        createdAt: now + 1,
+        updatedAt: now + 1,
       })
     }
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: input.businessId,
       mutationId: `catalog-${id}-1`,
       type: 'catalog.upsert',
       payload: {
@@ -352,6 +354,7 @@ export async function updateProduct(
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: input.businessId,
       mutationId: `catalog-${input.id}-${version}`,
       type: 'catalog.upsert',
       payload: {
@@ -402,6 +405,7 @@ export async function archiveProduct(
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: input.businessId,
       mutationId: `catalog-delete-${input.id}-${version}`,
       type: 'catalog.delete',
       payload: {

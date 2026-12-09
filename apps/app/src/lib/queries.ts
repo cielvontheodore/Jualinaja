@@ -11,12 +11,14 @@ import {
   listCategories,
   listProducts,
   listRecentOrders,
+  listSyncConflicts,
   type OrderDetail,
   type ProductWriteResult,
   type RecentOrder,
   type RefundSaleInput,
   type RefundSaleResult,
   refundSale,
+  type StoredConflict,
   type UpdateProductInput,
   updateProduct,
 } from '@jualinaja/db'
@@ -37,6 +39,7 @@ export const queryKeys = {
   catalog: ['catalog', SESSION.outletId] as const,
   printer: ['printer', SESSION.deviceId] as const,
   qris: ['qris', SESSION.outletId] as const,
+  syncConflicts: ['sync', 'conflicts'] as const,
 }
 
 export function usePrinterConfig() {
@@ -50,6 +53,16 @@ export function useQrisConfig() {
   return useQuery<QrisConfig | null>({
     queryKey: queryKeys.qris,
     queryFn: loadQrisConfig,
+  })
+}
+
+export function useSyncConflicts() {
+  return useQuery<StoredConflict[]>({
+    queryKey: queryKeys.syncConflicts,
+    queryFn: async () => {
+      const database = await getDatabase()
+      return listSyncConflicts(database)
+    },
   })
 }
 

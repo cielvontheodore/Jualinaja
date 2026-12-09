@@ -22,6 +22,13 @@
       "when": 1796641872480,
       "tag": "0002_curved_blue_shield",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796794472166,
+      "tag": "0003_funny_old_lace",
+      "breakpoints": true
     }
   ]
 }

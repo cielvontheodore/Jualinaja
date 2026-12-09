@@ -170,6 +170,7 @@ export async function openShift(database: Database, input: OpenShiftInput): Prom
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: input.businessId,
       mutationId: input.id,
       type: 'shift.open',
       payload: {
@@ -272,6 +273,7 @@ export async function closeShift(
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: shift.businessId,
       mutationId: `close-${shift.id}`,
       type: 'shift.close',
       payload: {
@@ -316,7 +318,7 @@ export async function addCashMovement(database: Database, input: CashMovementInp
 
   await database.transaction(async (tx) => {
     const [shift] = await tx.orm
-      .select({ id: shifts.id, status: shifts.status })
+      .select({ id: shifts.id, status: shifts.status, businessId: shifts.businessId })
       .from(shifts)
       .where(eq(shifts.id, input.shiftId))
       .limit(1)
@@ -336,6 +338,7 @@ export async function addCashMovement(database: Database, input: CashMovementInp
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),
+      businessId: shift.businessId,
       mutationId: input.id,
       type: 'shift.cash_movement',
       payload: {
