@@ -58,6 +58,12 @@ export function ReportsPage() {
   }, [preset, customFrom, customTo])
 
   const report = useReports(range.from, range.to)
+  const todayRange = useMemo(() => {
+    const now = new Date()
+    return { from: startOfDay(now), to: endOfDay(now) }
+  }, [])
+  const today = useReports(todayRange.from, todayRange.to)
+  const todaySummary = today.data?.summary
   const summary = report.data?.summary
   const payments = report.data?.payments ?? []
   const topProducts = report.data?.topProducts ?? []
@@ -116,6 +122,27 @@ export function ReportsPage() {
           <Download aria-hidden className="size-4" strokeWidth={1.75} />
           Ekspor CSV
         </button>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-card border border-line bg-surface px-4 py-3 text-sm">
+        <span className="text-xs font-semibold text-muted">Hari ini</span>
+        <span>
+          Omzet{' '}
+          <span className="font-semibold tabular">{formatRupiah(todaySummary?.netSales ?? 0)}</span>
+        </span>
+        <span>
+          Transaksi <span className="font-semibold tabular">{todaySummary?.transactions ?? 0}</span>
+        </span>
+        <span>
+          Item{' '}
+          <span className="font-semibold tabular">{formatQty(todaySummary?.itemsSold ?? 0)}</span>
+        </span>
+        <span>
+          Laba kotor{' '}
+          <span className="font-semibold tabular">
+            {formatRupiah(todaySummary?.grossProfit ?? 0)}
+          </span>
+        </span>
       </div>
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
