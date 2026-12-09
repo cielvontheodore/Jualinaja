@@ -236,7 +236,7 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Exit criteria**: laporan 50 ribu transaksi < 2 detik; CSV terbuka benar di Excel `id-ID`; audit mencatat semua aksi sensitif; role cashier tidak bisa membuka halaman admin (E2E).
 
-**Status F6 (parsial)**: `/laporan` menampilkan omzet, transaksi, item terjual, laba kotor, diskon, void, refund, breakdown metode bayar, produk terlaris, dan per kasir; filter hari ini/7/30 hari/custom; ekspor CSV. `/produk` punya impor CSV dengan preview, validasi baris, template, dan outbox per produk. Audit log, pengaturan bisnis/outlet/pajak/struk, user & role + PIN, serta backup/restore belum dikerjakan.
+**Status F6 (parsial)**: `/laporan` menampilkan omzet, transaksi, item terjual, laba kotor, diskon, void, refund, breakdown metode bayar, produk terlaris, dan per kasir; filter hari ini/7/30 hari/custom; ekspor CSV. `/produk` punya impor CSV dengan preview, validasi baris, template, dan outbox per produk. `/pengaturan` punya manajemen pengguna (role, tambah kasir, PIN lokal PBKDF2), ganti kasir dengan PIN, dan audit log aksi sensitif (void, refund, stok, produk, shift, user). Pengaturan bisnis/outlet/pajak/struk lanjutan dan backup/restore belum.
 
 ---
 

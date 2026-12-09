@@ -2,6 +2,7 @@ import { uuidv7 } from '@jualinaja/core'
 import { and, asc, desc, eq, gte, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm'
 import type { Database } from '../database.ts'
 import { outbox, products, productVariants, stockLevels, stockMovements } from '../schema.ts'
+import { writeAudit } from './audit.ts'
 
 export interface StockCountItem {
   readonly productId: string
@@ -154,6 +155,19 @@ export async function recordStockCounts(
         previousQty,
         countedQty: item.countedQty,
         delta,
+      })
+    }
+
+    if (changes.length > 0) {
+      await writeAudit(tx.orm, {
+        businessId: input.businessId,
+        outletId: input.outletId,
+        userId: input.userId,
+        action: `stock.${input.type}`,
+        entity: 'stock',
+        entityId: batchId,
+        detail: { reason, items: changes.length },
+        now,
       })
     }
   })

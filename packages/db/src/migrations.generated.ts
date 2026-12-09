@@ -25,4 +25,8 @@ export const migrations: readonly Migration[] = [
     id: '0004_concerned_war_machine',
     sql: 'ALTER TABLE `products` ADD `low_stock_threshold` integer DEFAULT 0 NOT NULL;',
   },
+  {
+    id: '0005_adorable_blockbuster',
+    sql: 'CREATE TABLE `audit_logs` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`business_id` text NOT NULL,\n\t`outlet_id` text,\n\t`user_id` text,\n\t`action` text NOT NULL,\n\t`entity` text NOT NULL,\n\t`entity_id` text,\n\t`detail` text,\n\t`created_at` integer NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX `audit_logs_business_created_idx` ON `audit_logs` (`business_id`,`created_at`);',
+  },
 ]

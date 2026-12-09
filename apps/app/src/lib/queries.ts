@@ -1,6 +1,7 @@
 import {
   type ActiveShift,
   type ArchiveProductInput,
+  type AuditRow,
   archiveProduct,
   type CashierReportRow,
   type CatalogCategory,
@@ -15,7 +16,10 @@ import {
   getSalesSummary,
   getTopProducts,
   type InventoryValue,
+  type LocalUser,
+  listAuditLogs,
   listCategories,
+  listLocalUsers,
   listProducts,
   listRecentOrders,
   listStockCountSheet,
@@ -61,6 +65,8 @@ export const queryKeys = {
   stockMovements: ['stock-movements', SESSION.outletId] as const,
   stockSheet: ['stock-sheet', SESSION.outletId] as const,
   reports: (from: number, to: number) => ['reports', SESSION.outletId, from, to] as const,
+  localUsers: ['local-users', SESSION.businessId] as const,
+  auditLogs: ['audit-logs', SESSION.businessId] as const,
 }
 
 export function usePrinterConfig() {
@@ -171,6 +177,26 @@ export function useArchiveProduct() {
         queryClient.invalidateQueries({ queryKey: queryKeys.catalog }),
         queryClient.invalidateQueries({ queryKey: ['outbox'] }),
       ])
+    },
+  })
+}
+
+export function useLocalUsers() {
+  return useQuery<LocalUser[]>({
+    queryKey: queryKeys.localUsers,
+    queryFn: async () => {
+      const database = await getDatabase()
+      return listLocalUsers(database, SESSION.businessId)
+    },
+  })
+}
+
+export function useAuditLogs(limit = 100) {
+  return useQuery<AuditRow[]>({
+    queryKey: [...queryKeys.auditLogs, limit],
+    queryFn: async () => {
+      const database = await getDatabase()
+      return listAuditLogs(database, { businessId: SESSION.businessId, limit })
     },
   })
 }

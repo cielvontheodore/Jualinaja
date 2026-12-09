@@ -3,6 +3,7 @@ import { and, eq, isNull, ne } from 'drizzle-orm'
 import type { Database } from '../database.ts'
 import type { Orm } from '../orm.ts'
 import { outbox, products, productVariants, stockLevels, stockMovements } from '../schema.ts'
+import { writeAudit } from './audit.ts'
 
 export interface CreateProductInput {
   readonly businessId: string
@@ -314,6 +315,17 @@ export async function createProduct(
       updatedAt: now,
     })
 
+    await writeAudit(tx.orm, {
+      businessId: input.businessId,
+      outletId: input.outletId,
+      userId: input.userId,
+      action: 'product.create',
+      entity: 'product',
+      entityId: id,
+      detail: { name: fields.name },
+      now,
+    })
+
     return { productId: id, version: 1 }
   })
 
@@ -385,6 +397,16 @@ export async function updateProduct(
       updatedAt: now,
     })
 
+    await writeAudit(tx.orm, {
+      businessId: input.businessId,
+      userId: input.userId,
+      action: 'product.update',
+      entity: 'product',
+      entityId: input.id,
+      detail: { name: fields.name, version },
+      now,
+    })
+
     return { productId: input.id, version }
   })
 
@@ -436,6 +458,16 @@ export async function archiveProduct(
       nextRetryAt: null,
       createdAt: now,
       updatedAt: now,
+    })
+
+    await writeAudit(tx.orm, {
+      businessId: input.businessId,
+      userId: input.userId,
+      action: 'product.archive',
+      entity: 'product',
+      entityId: input.id,
+      detail: { version },
+      now,
     })
 
     return { productId: input.id, version }

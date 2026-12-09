@@ -2,6 +2,7 @@ import { expectedCash, closeShift as summarizeClose, uuidv7 } from '@jualinaja/c
 import { and, eq, sql } from 'drizzle-orm'
 import type { Database } from '../database.ts'
 import { cashMovements, orders, outbox, payments, refunds, shifts } from '../schema.ts'
+import { writeAudit } from './audit.ts'
 
 export interface ActiveShift {
   readonly id: string
@@ -187,6 +188,17 @@ export async function openShift(database: Database, input: OpenShiftInput): Prom
       updatedAt: now,
     })
 
+    await writeAudit(tx.orm, {
+      businessId: input.businessId,
+      outletId: input.outletId,
+      userId: input.userId,
+      action: 'shift.open',
+      entity: 'shift',
+      entityId: input.id,
+      detail: { openingFloat: input.openingFloat },
+      now,
+    })
+
     return {
       id: input.id,
       businessId: input.businessId,
@@ -290,6 +302,21 @@ export async function closeShift(
       updatedAt: now,
     })
 
+    await writeAudit(tx.orm, {
+      businessId: shift.businessId,
+      outletId: shift.outletId,
+      userId: input.userId,
+      action: 'shift.close',
+      entity: 'shift',
+      entityId: shift.id,
+      detail: {
+        expectedCash: summary.expectedCash,
+        countedCash: summary.countedCash,
+        difference: summary.difference,
+      },
+      now,
+    })
+
     return {
       shiftId: shift.id,
       expectedCash: summary.expectedCash,
@@ -318,7 +345,12 @@ export async function addCashMovement(database: Database, input: CashMovementInp
 
   await database.transaction(async (tx) => {
     const [shift] = await tx.orm
-      .select({ id: shifts.id, status: shifts.status, businessId: shifts.businessId })
+      .select({
+        id: shifts.id,
+        status: shifts.status,
+        businessId: shifts.businessId,
+        outletId: shifts.outletId,
+      })
       .from(shifts)
       .where(eq(shifts.id, input.shiftId))
       .limit(1)
@@ -356,6 +388,17 @@ export async function addCashMovement(database: Database, input: CashMovementInp
       nextRetryAt: null,
       createdAt: now,
       updatedAt: now,
+    })
+
+    await writeAudit(tx.orm, {
+      businessId: shift.businessId,
+      outletId: shift.outletId,
+      userId: input.userId,
+      action: 'shift.cash_movement',
+      entity: 'cash_movement',
+      entityId: input.id,
+      detail: { type: input.type, amount: input.amount, reason: input.reason },
+      now,
     })
   })
 }

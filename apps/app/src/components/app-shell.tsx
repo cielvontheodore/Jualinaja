@@ -10,9 +10,10 @@ import {
   Store,
   WifiOff,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useOutboxCount } from '../lib/queries'
 import { SESSION } from '../lib/session'
+import { CashierSwitchDialog } from './cashier-switch'
 import { ShiftStatus } from './shift-context'
 
 const navItems = [
@@ -27,6 +28,7 @@ const navItems = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const outbox = useOutboxCount()
+  const [switchOpen, setSwitchOpen] = useState(false)
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
@@ -55,10 +57,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="border-t border-line px-4 py-4">
+        <button
+          type="button"
+          onClick={() => setSwitchOpen(true)}
+          className="border-t border-line px-4 py-4 text-left transition-colors hover:bg-surface-muted"
+        >
           <p className="text-sm font-medium">{SESSION.cashierName}</p>
-          <p className="text-xs text-muted">Kasir</p>
-        </div>
+          <p className="text-xs text-muted">Kasir · ganti</p>
+        </button>
       </aside>
 
       <div className="md:pl-60">
@@ -85,9 +91,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
               )}
             </span>
-            <span className="inline-flex size-8 items-center justify-center rounded-full border border-line bg-surface text-xs font-medium text-muted">
+            <button
+              type="button"
+              onClick={() => setSwitchOpen(true)}
+              aria-label="Ganti kasir"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-line bg-surface text-xs font-medium text-muted hover:bg-surface-muted"
+            >
               {SESSION.cashierName.slice(0, 1)}
-            </span>
+            </button>
           </div>
         </header>
 
@@ -111,6 +122,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
+
+      <CashierSwitchDialog open={switchOpen} onClose={() => setSwitchOpen(false)} />
     </div>
   )
 }

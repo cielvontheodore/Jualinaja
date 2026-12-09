@@ -12,6 +12,7 @@ import {
   stockLevels,
   stockMovements,
 } from '../schema.ts'
+import { writeAudit } from './audit.ts'
 
 const EPSILON = 1e-6
 
@@ -259,6 +260,17 @@ export async function refundSale(
         createdAt: now,
       })
     }
+
+    await writeAudit(tx.orm, {
+      businessId: input.businessId,
+      outletId: input.outletId,
+      userId: input.userId,
+      action: 'sale.refund',
+      entity: 'refund',
+      entityId: input.id,
+      detail: { orderId: order.id, amount, method: input.method, reason },
+      now,
+    })
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),

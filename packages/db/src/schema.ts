@@ -521,3 +521,19 @@ export const syncConflicts = sqliteTable('sync_conflicts', {
   remote: text('remote', { mode: 'json' }).$type<unknown>(),
   createdAt: integer('created_at').notNull(),
 })
+
+export const auditLogs = sqliteTable(
+  'audit_logs',
+  {
+    id: text('id').primaryKey(),
+    businessId: text('business_id').notNull(),
+    outletId: text('outlet_id'),
+    userId: text('user_id'),
+    action: text('action').notNull(),
+    entity: text('entity').notNull(),
+    entityId: text('entity_id'),
+    detail: text('detail', { mode: 'json' }).$type<Record<string, unknown> | null>(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [index('audit_logs_business_created_idx').on(table.businessId, table.createdAt)],
+)

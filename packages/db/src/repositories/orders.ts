@@ -12,6 +12,7 @@ import {
   stockLevels,
   stockMovements,
 } from '../schema.ts'
+import { writeAudit } from './audit.ts'
 
 export interface SaleItemInput {
   readonly id?: string
@@ -343,6 +344,17 @@ export async function voidSale(database: Database, input: VoidSaleInput): Promis
         version: order.version + 1,
       })
       .where(eq(orders.id, order.id))
+
+    await writeAudit(tx.orm, {
+      businessId: order.businessId,
+      outletId: order.outletId,
+      userId: input.userId,
+      action: 'sale.void',
+      entity: 'order',
+      entityId: order.id,
+      detail: { number: order.number, reason: input.reason?.trim() || null },
+      now,
+    })
 
     await tx.orm.insert(outbox).values({
       id: uuidv7(now),

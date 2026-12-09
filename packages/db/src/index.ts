@@ -8,6 +8,8 @@ export type { Migration } from './migrations.generated.ts'
 export { migrations } from './migrations.generated.ts'
 export type { Orm } from './orm.ts'
 export { createOrm } from './orm.ts'
+export type { AuditInput, AuditRow } from './repositories/audit.ts'
+export { listAuditForEntity, listAuditLogs, writeAudit } from './repositories/audit.ts'
 export type {
   CatalogCategory,
   CatalogProduct,
@@ -116,6 +118,19 @@ export {
   listSyncConflicts,
   storeSyncConflict,
 } from './repositories/sync.ts'
+export type {
+  CreateLocalUserInput,
+  LocalRole,
+  LocalUser,
+} from './repositories/users.ts'
+export {
+  countOwners,
+  createLocalUser,
+  deactivateLocalUser,
+  getLocalUserPin,
+  listLocalUsers,
+  updateLocalUserPin,
+} from './repositories/users.ts'
 export type { SeedOptions, SeedResult } from './seed.ts'
 export {
   CATEGORIES as SEED_CATEGORIES,
