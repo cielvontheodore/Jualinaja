@@ -75,6 +75,19 @@ export type {
   RefundSaleResult,
 } from './repositories/refunds.ts'
 export { refundSale } from './repositories/refunds.ts'
+export type {
+  CashierReportRow,
+  PaymentBreakdownRow,
+  ReportRange,
+  SalesSummary,
+  TopProductRow,
+} from './repositories/reports.ts'
+export {
+  getPaymentBreakdown,
+  getSalesByCashier,
+  getSalesSummary,
+  getTopProducts,
+} from './repositories/reports.ts'
 export type { SettingScope } from './repositories/settings.ts'
 export { deleteSetting, getSetting, listSettings, setSetting } from './repositories/settings.ts'
 export type {

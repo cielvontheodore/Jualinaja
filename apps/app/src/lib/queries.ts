@@ -2,6 +2,7 @@ import {
   type ActiveShift,
   type ArchiveProductInput,
   archiveProduct,
+  type CashierReportRow,
   type CatalogCategory,
   type CatalogProduct,
   type CreateProductInput,
@@ -9,6 +10,10 @@ import {
   getActiveShift,
   getInventoryValue,
   getOrderDetail,
+  getPaymentBreakdown,
+  getSalesByCashier,
+  getSalesSummary,
+  getTopProducts,
   type InventoryValue,
   listCategories,
   listProducts,
@@ -18,15 +23,19 @@ import {
   listStockVariants,
   listSyncConflicts,
   type OrderDetail,
+  type PaymentBreakdownRow,
   type ProductWriteResult,
   type RecentOrder,
   type RefundSaleInput,
   type RefundSaleResult,
+  type ReportRange,
   recordStockCounts,
   refundSale,
+  type SalesSummary,
   type StockCountItem,
   type StockMovementRow,
   type StoredConflict,
+  type TopProductRow,
   type UpdateProductInput,
   updateProduct,
 } from '@jualinaja/db'
@@ -51,6 +60,7 @@ export const queryKeys = {
   inventory: ['inventory', SESSION.outletId] as const,
   stockMovements: ['stock-movements', SESSION.outletId] as const,
   stockSheet: ['stock-sheet', SESSION.outletId] as const,
+  reports: (from: number, to: number) => ['reports', SESSION.outletId, from, to] as const,
 }
 
 export function usePrinterConfig() {
@@ -224,6 +234,30 @@ export function useStockSheet() {
           return { ...row, variants, variantCount: variants.length }
         }),
       }
+    },
+  })
+}
+
+export interface ReportData {
+  readonly summary: SalesSummary
+  readonly payments: readonly PaymentBreakdownRow[]
+  readonly topProducts: readonly TopProductRow[]
+  readonly cashiers: readonly CashierReportRow[]
+}
+
+export function useReports(from: number, to: number) {
+  return useQuery<ReportData>({
+    queryKey: queryKeys.reports(from, to),
+    queryFn: async () => {
+      const database = await getDatabase()
+      const range: ReportRange = { outletId: SESSION.outletId, from, to }
+      const [summary, payments, topProducts, cashiers] = await Promise.all([
+        getSalesSummary(database, range),
+        getPaymentBreakdown(database, range),
+        getTopProducts(database, range),
+        getSalesByCashier(database, range),
+      ])
+      return { summary, payments, topProducts, cashiers }
     },
   })
 }

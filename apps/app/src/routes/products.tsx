@@ -1,6 +1,7 @@
 import type { CatalogProduct } from '@jualinaja/db'
-import { Archive, Pencil, Plus, Printer, Search } from 'lucide-react'
+import { Archive, FileUp, Pencil, Plus, Printer, Search } from 'lucide-react'
 import { useState } from 'react'
+import { ImportProductsDialog } from '../components/import-products-dialog'
 import { LabelDialog } from '../components/label-dialog'
 import { Modal } from '../components/modal'
 import { ProductDialog } from '../components/product-dialog'
@@ -17,6 +18,7 @@ export function ProductsPage() {
   const archive = useArchiveProduct()
   const [query, setQuery] = useState('')
   const [formOpen, setFormOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState<CatalogProduct | null>(null)
   const [labelProduct, setLabelProduct] = useState<CatalogProduct | null>(null)
   const [archiveTarget, setArchiveTarget] = useState<CatalogProduct | null>(null)
@@ -71,14 +73,24 @@ export function ProductsPage() {
             Kelola katalog, harga, barcode, dan label untuk perangkat ini.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex h-10 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-strong"
-        >
-          <Plus aria-hidden className="size-4" strokeWidth={2} />
-          Tambah produk
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex h-10 items-center gap-2 rounded-control border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-muted"
+          >
+            <FileUp aria-hidden className="size-4" strokeWidth={1.75} />
+            Impor CSV
+          </button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex h-10 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-strong"
+          >
+            <Plus aria-hidden className="size-4" strokeWidth={2} />
+            Tambah produk
+          </button>
+        </div>
       </div>
 
       {notice && (
@@ -209,6 +221,16 @@ export function ProductsPage() {
       />
 
       <LabelDialog product={labelProduct} onClose={() => setLabelProduct(null)} />
+
+      <ImportProductsDialog
+        open={importOpen}
+        categories={categories}
+        onClose={() => setImportOpen(false)}
+        onImported={(message) => {
+          setImportOpen(false)
+          setNotice(message)
+        }}
+      />
 
       <Modal
         open={archiveTarget !== null}

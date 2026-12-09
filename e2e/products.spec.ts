@@ -49,6 +49,22 @@ test('tambah produk dengan barcode otomatis, label, dan scan di kasir', async ({
   await expect(page.locator('aside[aria-label="Pesanan"]').getByText('Baju Nevada')).toBeVisible()
 })
 
+test('impor produk dari CSV', async ({ page }) => {
+  await page.goto('/produk')
+  await page.getByRole('button', { name: 'Impor CSV' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Impor produk CSV' })
+  await dialog.getByLabel('File CSV produk').setInputFiles({
+    name: 'produk.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'nama,sku,barcode,satuan,harga_jual,harga_modal,stok,kategori\nBaju CSV,CSV-1,2008888888886,pcs,99000,60000,7,\n',
+    ),
+  })
+  await expect(dialog.getByText('1 siap diimpor')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Impor 1 produk' }).click()
+  await expect(page.getByText('1 produk diimpor.')).toBeVisible()
+  await expect(page.getByRole('row').filter({ hasText: 'Baju CSV' })).toContainText('Rp 99.000')
+})
 test('edit harga dan nonaktifkan produk', async ({ page }) => {
   await page.goto('/produk')
 

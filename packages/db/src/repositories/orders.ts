@@ -336,7 +336,12 @@ export async function voidSale(database: Database, input: VoidSaleInput): Promis
 
     await tx.orm
       .update(orders)
-      .set({ status: 'voided', version: order.version + 1 })
+      .set({
+        status: 'voided',
+        voidedAt: now,
+        voidReason: input.reason?.trim() || null,
+        version: order.version + 1,
+      })
       .where(eq(orders.id, order.id))
 
     await tx.orm.insert(outbox).values({

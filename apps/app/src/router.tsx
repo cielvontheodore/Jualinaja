@@ -4,6 +4,7 @@ import { HistoryPage } from './routes/history'
 import { PlaceholderPage } from './routes/placeholder'
 import { PosPage } from './routes/pos'
 import { ProductsPage } from './routes/products'
+import { ReportsPage } from './routes/reports'
 import { SettingsPage } from './routes/settings'
 import { StockPage } from './routes/stock'
 import { SyncPage } from './routes/sync'
@@ -59,12 +60,7 @@ const stockRoute = createRoute({
 const reportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/laporan',
-  component: () => (
-    <PlaceholderPage
-      title="Laporan"
-      description="Penjualan harian, produk terlaris, dan rekap shift. Masuk di Fase 6."
-    />
-  ),
+  component: ReportsPage,
 })
 
 const settingsRoute = createRoute({
