@@ -61,6 +61,7 @@ export async function activateDevice(input: ActivateInput): Promise<void> {
     outletName: outlet?.name ?? bootstrap.business.name,
     outletAddress: outlet?.address ?? '',
     cashierName: user.name,
+    role: 'owner',
     roundingTo: outlet?.roundingTo ?? 100,
     demoPin: '1234',
   })

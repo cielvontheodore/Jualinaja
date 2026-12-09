@@ -1,7 +1,7 @@
 import { Download, Package, ReceiptText, RotateCcw, TrendingUp, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { formatDateTime, formatQty, formatRupiah } from '../lib/format'
-import { useReports } from '../lib/queries'
+import { useLocalUsers, useReports } from '../lib/queries'
 
 type Preset = 'today' | '7d' | '30d' | 'custom'
 
@@ -29,6 +29,7 @@ function csvValue(value: string | number): string {
 
 export function ReportsPage() {
   const [preset, setPreset] = useState<Preset>('today')
+  const [cashierId, setCashierId] = useState('')
   const [customFrom, setCustomFrom] = useState(() => {
     const date = new Date()
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -57,17 +58,20 @@ export function ReportsPage() {
     }
   }, [preset, customFrom, customTo])
 
-  const report = useReports(range.from, range.to)
+  const users = useLocalUsers()
+  const report = useReports(range.from, range.to, cashierId || undefined)
   const todayRange = useMemo(() => {
     const now = new Date()
     return { from: startOfDay(now), to: endOfDay(now) }
   }, [])
-  const today = useReports(todayRange.from, todayRange.to)
+  const today = useReports(todayRange.from, todayRange.to, cashierId || undefined)
   const todaySummary = today.data?.summary
   const summary = report.data?.summary
   const payments = report.data?.payments ?? []
   const topProducts = report.data?.topProducts ?? []
   const cashiers = report.data?.cashiers ?? []
+  const categoryRows = report.data?.categories ?? []
+  const shiftRows = report.data?.shifts ?? []
 
   function handleExport() {
     if (!summary) return
@@ -93,6 +97,12 @@ export function ReportsPage() {
       [],
       ['Kasir', 'Transaksi', 'Omzet'],
       ...cashiers.map((row) => [row.name, row.transactions, row.netSales]),
+      [],
+      ['Kategori', 'Qty', 'Omzet'],
+      ...categoryRows.map((row) => [row.name, row.qty, row.revenue]),
+      [],
+      ['Shift', 'Transaksi', 'Omzet'],
+      ...shiftRows.map((row) => [row.shiftId ?? 'Tanpa shift', row.transactions, row.netSales]),
     ]
     const csv = rows.map((row) => row.map(csvValue).join(',')).join('\n')
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
@@ -169,6 +179,19 @@ export function ReportsPage() {
             </button>
           ))}
         </div>
+        <select
+          value={cashierId}
+          onChange={(event) => setCashierId(event.target.value)}
+          aria-label="Filter kasir"
+          className="h-9 rounded-control border border-line bg-surface px-2 text-sm focus:border-accent focus:outline-none"
+        >
+          <option value="">Semua kasir</option>
+          {(users.data ?? []).map((user) => (
+            <option key={user.id} value={user.id}>
+              {user.name}
+            </option>
+          ))}
+        </select>
         {preset === 'custom' && (
           <div className="flex items-center gap-2">
             <input
@@ -313,6 +336,77 @@ export function ReportsPage() {
                     <tr>
                       <td colSpan={3} className="px-4 py-8 text-center text-sm text-muted">
                         Belum ada transaksi.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </section>
+          </div>
+
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            <section className="rounded-card border border-line bg-surface">
+              <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Kategori</h2>
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-muted">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">Kategori</th>
+                    <th className="px-4 py-2 text-right font-medium">Qty</th>
+                    <th className="px-4 py-2 text-right font-medium">Omzet</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {categoryRows.map((row) => (
+                    <tr key={row.categoryId ?? 'none'}>
+                      <td className="px-4 py-2.5">{row.name}</td>
+                      <td className="px-4 py-2.5 text-right text-muted tabular">
+                        {formatQty(row.qty)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-medium tabular">
+                        {formatRupiah(row.revenue)}
+                      </td>
+                    </tr>
+                  ))}
+                  {categoryRows.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-8 text-center text-sm text-muted">
+                        Belum ada penjualan.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </section>
+
+            <section className="rounded-card border border-line bg-surface">
+              <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Shift</h2>
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-muted">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">Shift</th>
+                    <th className="px-4 py-2 text-right font-medium">Transaksi</th>
+                    <th className="px-4 py-2 text-right font-medium">Omzet</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {shiftRows.map((row) => (
+                    <tr key={row.shiftId ?? 'none'}>
+                      <td className="px-4 py-2.5 text-xs text-muted tabular">
+                        {row.shiftId ? row.shiftId.slice(-6) : 'Tanpa shift'}
+                        {row.openedAt ? ` · ${formatDateTime(row.openedAt)}` : ''}
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-muted tabular">
+                        {row.transactions}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-medium tabular">
+                        {formatRupiah(row.netSales)}
+                      </td>
+                    </tr>
+                  ))}
+                  {shiftRows.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-8 text-center text-sm text-muted">
+                        Belum ada shift.
                       </td>
                     </tr>
                   )}

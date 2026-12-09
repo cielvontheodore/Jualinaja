@@ -6,6 +6,7 @@ import {
   type CashierReportRow,
   type CatalogCategory,
   type CatalogProduct,
+  type CategoryReportRow,
   type CreateProductInput,
   createProduct,
   getActiveShift,
@@ -15,6 +16,8 @@ import {
   getOutlet,
   getPaymentBreakdown,
   getSalesByCashier,
+  getSalesByCategory,
+  getSalesByShift,
   getSalesSummary,
   getTopProducts,
   type InventoryValue,
@@ -39,6 +42,7 @@ import {
   recordStockCounts,
   refundSale,
   type SalesSummary,
+  type ShiftReportRow,
   type StockCountItem,
   type StockMovementRow,
   type StoredConflict,
@@ -70,7 +74,8 @@ export const queryKeys = {
   inventory: ['inventory', SESSION.outletId] as const,
   stockMovements: ['stock-movements', SESSION.outletId] as const,
   stockSheet: ['stock-sheet', SESSION.outletId] as const,
-  reports: (from: number, to: number) => ['reports', SESSION.outletId, from, to] as const,
+  reports: (from: number, to: number, cashierId?: string) =>
+    ['reports', SESSION.outletId, from, to, cashierId ?? 'all'] as const,
   localUsers: ['local-users', SESSION.businessId] as const,
   auditLogs: ['audit-logs', SESSION.businessId] as const,
   outlet: ['outlet', SESSION.outletId] as const,
@@ -354,21 +359,30 @@ export interface ReportData {
   readonly payments: readonly PaymentBreakdownRow[]
   readonly topProducts: readonly TopProductRow[]
   readonly cashiers: readonly CashierReportRow[]
+  readonly categories: readonly CategoryReportRow[]
+  readonly shifts: readonly ShiftReportRow[]
 }
 
-export function useReports(from: number, to: number) {
+export function useReports(from: number, to: number, cashierId?: string) {
   return useQuery<ReportData>({
-    queryKey: queryKeys.reports(from, to),
+    queryKey: queryKeys.reports(from, to, cashierId),
     queryFn: async () => {
       const database = await getDatabase()
-      const range: ReportRange = { outletId: SESSION.outletId, from, to }
-      const [summary, payments, topProducts, cashiers] = await Promise.all([
+      const range: ReportRange = {
+        outletId: SESSION.outletId,
+        from,
+        to,
+        ...(cashierId ? { cashierId } : {}),
+      }
+      const [summary, payments, topProducts, cashiers, categories, shifts] = await Promise.all([
         getSalesSummary(database, range),
         getPaymentBreakdown(database, range),
         getTopProducts(database, range),
         getSalesByCashier(database, range),
+        getSalesByCategory(database, range),
+        getSalesByShift(database, range),
       ])
-      return { summary, payments, topProducts, cashiers }
+      return { summary, payments, topProducts, cashiers, categories, shifts }
     },
   })
 }

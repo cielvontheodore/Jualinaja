@@ -70,7 +70,10 @@ export function UserSettings() {
         })
         setNotice(`PIN ${mode.name} diperbarui.`)
       }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.localUsers })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.localUsers }),
+        queryClient.invalidateQueries({ queryKey: ['audit-logs'] }),
+      ])
       setMode(null)
       reset()
     } catch (cause) {

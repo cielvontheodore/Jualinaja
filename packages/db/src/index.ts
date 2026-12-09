@@ -81,14 +81,18 @@ export type {
 export { refundSale } from './repositories/refunds.ts'
 export type {
   CashierReportRow,
+  CategoryReportRow,
   PaymentBreakdownRow,
   ReportRange,
   SalesSummary,
+  ShiftReportRow,
   TopProductRow,
 } from './repositories/reports.ts'
 export {
   getPaymentBreakdown,
   getSalesByCashier,
+  getSalesByCategory,
+  getSalesByShift,
   getSalesSummary,
   getTopProducts,
 } from './repositories/reports.ts'

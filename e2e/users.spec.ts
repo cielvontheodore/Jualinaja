@@ -9,6 +9,7 @@ test('tambah kasir dengan PIN, ganti kasir, dan audit tercatat', async ({ page }
   await dialog.getByLabel('Ulangi PIN').fill('246810')
   await dialog.getByRole('button', { name: 'Simpan' }).click()
   await expect(page.getByText('Kasir "Sari" ditambahkan.')).toBeVisible()
+  await expect(page.locator('li').filter({ hasText: 'Tambah pengguna' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Ganti kasir' }).click()
   const switchDialog = page.getByRole('dialog', { name: 'Ganti kasir' })
@@ -17,7 +18,6 @@ test('tambah kasir dengan PIN, ganti kasir, dan audit tercatat', async ({ page }
   await switchDialog.getByRole('button', { name: 'Masuk sebagai Sari' }).click()
   await page.waitForTimeout(1500)
   await expect(page.getByText('Sari').first()).toBeVisible()
-
-  await page.goto('/pengaturan')
-  await expect(page.locator('li').filter({ hasText: 'Tambah pengguna' })).toBeVisible()
+  await expect(page.getByText('Akses ditolak')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Pengaturan' })).toHaveCount(0)
 })

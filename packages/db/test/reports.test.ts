@@ -7,6 +7,8 @@ import { refundSale } from '../src/repositories/refunds.ts'
 import {
   getPaymentBreakdown,
   getSalesByCashier,
+  getSalesByCategory,
+  getSalesByShift,
   getSalesSummary,
   getTopProducts,
 } from '../src/repositories/reports.ts'
@@ -135,5 +137,18 @@ describe('reports', () => {
     expect(cashiers).toEqual([
       { cashierId: DEMO_USER_ID, name: 'Rina', transactions: 1, netSales: first.total },
     ])
+
+    const category = await getSalesByCategory(database, RANGE)
+    expect(category[0]).toMatchObject({ name: 'Sembako', qty: 2, revenue: first.total })
+
+    const shifts = await getSalesByShift(database, RANGE)
+    expect(shifts[0]).toMatchObject({
+      shiftId: 'report-shift-1',
+      transactions: 1,
+      netSales: first.total,
+    })
+
+    const filtered = await getSalesSummary(database, { ...RANGE, cashierId: 'orang-lain' })
+    expect(filtered.transactions).toBe(0)
   })
 })

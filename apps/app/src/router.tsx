@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import { AdminOnly } from './components/admin-only'
 import { AppShell } from './components/app-shell'
 import { HistoryPage } from './routes/history'
 import { PlaceholderPage } from './routes/placeholder'
@@ -42,31 +43,51 @@ const historyRoute = createRoute({
 const syncRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sinkronisasi',
-  component: SyncPage,
+  component: () => (
+    <AdminOnly>
+      <SyncPage />
+    </AdminOnly>
+  ),
 })
 
 const productsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/produk',
-  component: ProductsPage,
+  component: () => (
+    <AdminOnly>
+      <ProductsPage />
+    </AdminOnly>
+  ),
 })
 
 const stockRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/stok',
-  component: StockPage,
+  component: () => (
+    <AdminOnly>
+      <StockPage />
+    </AdminOnly>
+  ),
 })
 
 const reportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/laporan',
-  component: ReportsPage,
+  component: () => (
+    <AdminOnly>
+      <ReportsPage />
+    </AdminOnly>
+  ),
 })
 
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/pengaturan',
-  component: SettingsPage,
+  component: () => (
+    <AdminOnly>
+      <SettingsPage />
+    </AdminOnly>
+  ),
 })
 
 const routeTree = rootRoute.addChildren([

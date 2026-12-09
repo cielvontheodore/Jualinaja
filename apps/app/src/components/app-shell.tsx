@@ -26,9 +26,13 @@ const navItems = [
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ] as const
 
+const ADMIN_ROUTES = new Set(['/sinkronisasi', '/produk', '/stok', '/laporan', '/pengaturan'])
+
 export function AppShell({ children }: { children: ReactNode }) {
   const outbox = useOutboxCount()
   const [switchOpen, setSwitchOpen] = useState(false)
+  const canAdmin = SESSION.role === 'owner' || SESSION.role === 'admin'
+  const visibleNav = canAdmin ? navItems : navItems.filter((item) => !ADMIN_ROUTES.has(item.to))
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
@@ -41,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav aria-label="Navigasi utama" className="flex flex-1 flex-col gap-1 px-3 py-2">
-          {navItems.map((item) => (
+          {visibleNav.map((item) => (
             <Link
               key={item.to}
               to={item.to}
@@ -107,9 +111,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-7 border-t border-line bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface md:hidden"
+        style={{ gridTemplateColumns: `repeat(${visibleNav.length}, minmax(0, 1fr))` }}
       >
-        {navItems.map((item) => (
+        {visibleNav.map((item) => (
           <Link
             key={item.to}
             to={item.to}

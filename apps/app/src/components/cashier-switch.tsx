@@ -39,7 +39,12 @@ export function CashierSwitchDialog({
       const stored = await getLocalUserPin(database, user.id)
       if (!stored) throw new Error('PIN pengguna ini belum diatur')
       if (!(await verifyPin(pin, stored))) throw new Error('PIN salah')
-      saveSession({ ...SESSION, userId: user.id, cashierName: user.name })
+      saveSession({
+        ...SESSION,
+        userId: user.id,
+        cashierName: user.name,
+        role: user.role ?? 'cashier',
+      })
       window.location.reload()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal masuk')

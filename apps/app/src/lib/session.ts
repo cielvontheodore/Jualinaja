@@ -11,6 +11,7 @@ export interface AppSession {
   readonly outletName: string
   readonly outletAddress: string
   readonly cashierName: string
+  readonly role: 'owner' | 'admin' | 'cashier' | 'viewer'
   readonly roundingTo: number
   readonly demoPin: string
 }
@@ -28,6 +29,7 @@ const DEMO_SESSION: AppSession = {
   outletName: 'Toko Contoh',
   outletAddress: 'Jl. Melati No. 12',
   cashierName: 'Rina',
+  role: 'owner',
   roundingTo: 100,
   demoPin: '1234',
 }
