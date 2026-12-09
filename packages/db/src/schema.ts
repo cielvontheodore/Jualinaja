@@ -159,6 +159,7 @@ export const products = sqliteTable(
     sellPrice: integer('sell_price').notNull().default(0),
     costPrice: integer('cost_price').notNull().default(0),
     trackStock: integer('track_stock', { mode: 'boolean' }).notNull().default(true),
+    lowStockThreshold: integer('low_stock_threshold').notNull().default(0),
     isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     version: integer('version').notNull().default(1),

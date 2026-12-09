@@ -22,6 +22,13 @@
       "when": 1796792668789,
       "tag": "0002_clammy_gamma_corps",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796796472820,
+      "tag": "0003_noisy_ken_ellis",
+      "breakpoints": true
     }
   ]
 }

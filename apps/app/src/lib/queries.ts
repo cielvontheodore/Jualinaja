@@ -7,17 +7,25 @@ import {
   type CreateProductInput,
   createProduct,
   getActiveShift,
+  getInventoryValue,
   getOrderDetail,
+  type InventoryValue,
   listCategories,
   listProducts,
   listRecentOrders,
+  listStockCountSheet,
+  listStockMovements,
+  listStockVariants,
   listSyncConflicts,
   type OrderDetail,
   type ProductWriteResult,
   type RecentOrder,
   type RefundSaleInput,
   type RefundSaleResult,
+  recordStockCounts,
   refundSale,
+  type StockCountItem,
+  type StockMovementRow,
   type StoredConflict,
   type UpdateProductInput,
   updateProduct,
@@ -40,6 +48,9 @@ export const queryKeys = {
   printer: ['printer', SESSION.deviceId] as const,
   qris: ['qris', SESSION.outletId] as const,
   syncConflicts: ['sync', 'conflicts'] as const,
+  inventory: ['inventory', SESSION.outletId] as const,
+  stockMovements: ['stock-movements', SESSION.outletId] as const,
+  stockSheet: ['stock-sheet', SESSION.outletId] as const,
 }
 
 export function usePrinterConfig() {
@@ -160,6 +171,89 @@ export function useActiveShift() {
     queryFn: async () => {
       const database = await getDatabase()
       return getActiveShift(database, { deviceId: SESSION.deviceId })
+    },
+  })
+}
+
+export function useInventoryValue() {
+  return useQuery<InventoryValue>({
+    queryKey: queryKeys.inventory,
+    queryFn: async () => {
+      const database = await getDatabase()
+      return getInventoryValue(database, {
+        businessId: SESSION.businessId,
+        outletId: SESSION.outletId,
+      })
+    },
+  })
+}
+
+export function useStockMovements(limit = 100) {
+  return useQuery<StockMovementRow[]>({
+    queryKey: [...queryKeys.stockMovements, limit],
+    queryFn: async () => {
+      const database = await getDatabase()
+      return listStockMovements(database, {
+        outletId: SESSION.outletId,
+        limit,
+      })
+    },
+  })
+}
+
+export function useStockSheet() {
+  return useQuery({
+    queryKey: queryKeys.stockSheet,
+    queryFn: async () => {
+      const database = await getDatabase()
+      const sheet = await listStockCountSheet(database, {
+        businessId: SESSION.businessId,
+        outletId: SESSION.outletId,
+      })
+      const productIds = sheet.map((row) => row.productId)
+      const variantRows =
+        productIds.length === 0
+          ? []
+          : await listStockVariants(database, {
+              outletId: SESSION.outletId,
+              productIds,
+            })
+      return {
+        rows: sheet.map((row) => {
+          const variants = variantRows.filter((variant) => variant.productId === row.productId)
+          return { ...row, variants, variantCount: variants.length }
+        }),
+      }
+    },
+  })
+}
+
+export function useRecordStockCounts() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: {
+      readonly items: readonly StockCountItem[]
+      readonly reason: string
+      readonly type: 'adjustment' | 'opname'
+    }) => {
+      const database = await getDatabase()
+      return recordStockCounts(database, {
+        businessId: SESSION.businessId,
+        outletId: SESSION.outletId,
+        userId: SESSION.userId,
+        reason: input.reason,
+        type: input.type,
+        items: input.items,
+      })
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.catalog }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.inventory }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.stockMovements }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.stockSheet }),
+        queryClient.invalidateQueries({ queryKey: ['outbox'] }),
+      ])
     },
   })
 }

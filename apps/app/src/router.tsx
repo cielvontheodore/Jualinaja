@@ -5,6 +5,7 @@ import { PlaceholderPage } from './routes/placeholder'
 import { PosPage } from './routes/pos'
 import { ProductsPage } from './routes/products'
 import { SettingsPage } from './routes/settings'
+import { StockPage } from './routes/stock'
 import { SyncPage } from './routes/sync'
 
 function RootLayout() {
@@ -52,12 +53,7 @@ const productsRoute = createRoute({
 const stockRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/stok',
-  component: () => (
-    <PlaceholderPage
-      title="Stok"
-      description="Pergerakan stok, penyesuaian, dan opname. Masuk di Fase 5."
-    />
-  ),
+  component: StockPage,
 })
 
 const reportsRoute = createRoute({

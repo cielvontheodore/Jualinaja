@@ -29,6 +29,7 @@ interface FormState {
   sku: string
   barcode: string
   trackStock: boolean
+  lowStockThreshold: string
   initialStock: string
 }
 
@@ -42,6 +43,7 @@ function emptyForm(): FormState {
     sku: '',
     barcode: '',
     trackStock: true,
+    lowStockThreshold: '5',
     initialStock: '0',
   }
 }
@@ -56,6 +58,7 @@ function formFrom(product: CatalogProduct): FormState {
     sku: product.sku ?? '',
     barcode: product.barcode ?? '',
     trackStock: product.trackStock,
+    lowStockThreshold: String(product.lowStockThreshold),
     initialStock: '0',
   }
 }
@@ -132,6 +135,7 @@ export function ProductDialog({
     const sellPrice = parseMoney(form.sellPrice)
     const costPrice = parseMoney(form.costPrice)
     const initialStock = Number.parseFloat(form.initialStock.replace(',', '.')) || 0
+    const lowStockThreshold = Number.parseInt(form.lowStockThreshold, 10) || 0
     if (initialStock < 0) {
       setError('Stok awal tidak boleh negatif')
       return
@@ -151,6 +155,7 @@ export function ProductDialog({
           sellPrice,
           costPrice,
           trackStock: form.trackStock,
+          lowStockThreshold,
           userId: SESSION.userId,
         })
         onSaved(`Produk "${name}" diperbarui.`)
@@ -166,6 +171,7 @@ export function ProductDialog({
           sellPrice,
           costPrice,
           trackStock: form.trackStock,
+          lowStockThreshold,
           initialStock,
           userId: SESSION.userId,
         })
@@ -304,6 +310,15 @@ export function ProductDialog({
               />
             </label>
           )}
+          <label className="block">
+            <span className="text-xs font-medium text-muted">Ambang stok rendah</span>
+            <input
+              value={form.lowStockThreshold}
+              onChange={(event) => update('lowStockThreshold', event.target.value)}
+              inputMode="numeric"
+              className="mt-1 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm tabular focus:border-accent focus:outline-none"
+            />
+          </label>
           <label className="flex items-center gap-2.5 self-end pb-2.5 text-sm">
             <input
               type="checkbox"

@@ -216,6 +216,8 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 **Exit criteria**: 100 transaksi + 10 refund menghasilkan stok = Σ movement; opname 50 produk < 5 menit; tidak ada update langsung ke `stock_levels` (dicek test).
 
+**Status F5**: halaman `/stok` menyediakan ringkasan nilai persediaan, stok rendah, stok minus, penyesuaian manual dengan alasan wajib, opname massal dengan preview selisih + ekspor CSV, serta riwayat movement. Ambang stok rendah tersimpan per produk (default 5) dan muncul sebagai badge di POS. Koreksi stok menulis `stock_movements` + outbox `stock.adjust`; `stock_levels` hanya diperbarui lewat jalur itu. Supplier/pembelian digeser ke v1.1.
+
 ---
 
 ### F6 — Laporan, audit, pengaturan (minggu 12–14)

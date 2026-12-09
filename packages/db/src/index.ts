@@ -16,6 +16,19 @@ export type {
 } from './repositories/catalog.ts'
 export { listCategories, listProducts } from './repositories/catalog.ts'
 export type {
+  InventoryValue,
+  StockCountChange,
+  StockCountItem,
+  StockMovementRow,
+} from './repositories/inventory.ts'
+export {
+  getInventoryValue,
+  listStockCountSheet,
+  listStockMovements,
+  listStockVariants,
+  recordStockCounts,
+} from './repositories/inventory.ts'
+export type {
   CreateSaleInput,
   CreateSaleResult,
   NextOrderNumberInput,

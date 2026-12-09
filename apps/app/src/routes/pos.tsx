@@ -373,6 +373,10 @@ export function PosPage() {
               {visibleProducts.map((product) => {
                 const inCart = cartQty(product.id)
                 const soldOut = product.stock <= 0
+                const lowStock =
+                  !soldOut &&
+                  product.lowStockThreshold > 0 &&
+                  product.stock <= product.lowStockThreshold
                 return (
                   <button
                     key={product.id}
@@ -391,7 +395,9 @@ export function PosPage() {
                       <span className="text-sm font-semibold tabular">
                         {formatRupiah(product.price)}
                       </span>
-                      <span className="text-[11px] text-muted">
+                      <span
+                        className={lowStock ? 'text-[11px] text-warning' : 'text-[11px] text-muted'}
+                      >
                         {soldOut
                           ? 'Habis'
                           : product.variants.length > 0
@@ -399,6 +405,11 @@ export function PosPage() {
                             : `Stok ${formatQty(product.stock)}`}
                       </span>
                     </span>
+                    {lowStock && (
+                      <span className="mt-1 inline-flex w-fit rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-medium text-warning">
+                        Stok rendah
+                      </span>
+                    )}
                     {inCart > 0 && (
                       <span className="mt-1 text-[11px] font-medium text-accent-strong tabular">
                         {inCart} di pesanan

@@ -148,6 +148,7 @@ export async function handleCatalogUpsert(
     sellPrice: payload.product.sellPrice,
     costPrice: payload.product.costPrice,
     trackStock: payload.product.trackStock,
+    lowStockThreshold: payload.product.lowStockThreshold ?? 0,
     isActive: payload.product.isActive,
     version: payload.product.version,
     updatedAt: payload.product.updatedAt,

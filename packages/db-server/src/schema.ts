@@ -280,6 +280,7 @@ export const products = pgTable(
     sellPrice: money('sell_price').notNull().default(0),
     costPrice: money('cost_price').notNull().default(0),
     trackStock: boolean('track_stock').notNull().default(true),
+    lowStockThreshold: integer('low_stock_threshold').notNull().default(0),
     isActive: boolean('is_active').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     version: integer('version').notNull().default(1),

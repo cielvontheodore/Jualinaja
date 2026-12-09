@@ -176,6 +176,7 @@ export const productPayloadSchema = z.object({
   sellPrice: rupiahSchema,
   costPrice: rupiahSchema,
   trackStock: z.boolean(),
+  lowStockThreshold: z.number().int().nonnegative().optional(),
   isActive: z.boolean(),
   version: z.number().int().positive(),
   updatedAt: timestampSchema,

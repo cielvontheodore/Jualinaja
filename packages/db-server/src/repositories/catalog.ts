@@ -23,6 +23,7 @@ export interface ServerProduct {
   readonly costPrice: number
   readonly stock: number
   readonly trackStock: boolean
+  readonly lowStockThreshold: number
   readonly categoryId: string | null
   readonly categoryName: string | null
   readonly version: number
@@ -80,6 +81,7 @@ export async function listServerProducts(
       costPrice: products.costPrice,
       stock,
       trackStock: products.trackStock,
+      lowStockThreshold: products.lowStockThreshold,
       categoryId: products.categoryId,
       categoryName,
       version: products.version,

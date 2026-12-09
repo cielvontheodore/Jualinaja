@@ -77,6 +77,7 @@ async function upsertProduct(
     sellPrice: product.sellPrice,
     costPrice: product.costPrice,
     trackStock: product.trackStock,
+    lowStockThreshold: product.lowStockThreshold ?? 0,
     isActive: product.isActive,
     sortOrder: 0,
     version: product.version,
@@ -100,6 +101,7 @@ async function upsertProduct(
         sellPrice: values.sellPrice,
         costPrice: values.costPrice,
         trackStock: values.trackStock,
+        lowStockThreshold: values.lowStockThreshold,
         isActive: values.isActive,
         version: values.version,
         updatedAt: values.updatedAt,
@@ -471,6 +473,7 @@ export interface BootstrapPayload {
     readonly costPrice: number
     readonly stock: number
     readonly trackStock: boolean
+    readonly lowStockThreshold: number
     readonly categoryId: string | null
     readonly version: number
     readonly variants: ReadonlyArray<{
@@ -619,6 +622,7 @@ export async function applyBootstrap(
           sellPrice: product.price,
           costPrice: product.costPrice,
           trackStock: product.trackStock,
+          lowStockThreshold: product.lowStockThreshold,
           isActive: true,
           version: product.version,
           updatedAt: now,

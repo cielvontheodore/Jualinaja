@@ -151,6 +151,7 @@ export async function seedServerDatabase(
         sellPrice: product.price,
         costPrice: product.cost,
         trackStock: true,
+        lowStockThreshold: 5,
         isActive: true,
         sortOrder: index + 1,
         version: 1,

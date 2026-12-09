@@ -23,6 +23,7 @@ export interface CatalogProduct {
   readonly costPrice: number
   readonly stock: number
   readonly trackStock: boolean
+  readonly lowStockThreshold: number
   readonly description: string | null
   readonly categoryId: string | null
   readonly categoryName: string | null
@@ -87,6 +88,7 @@ export async function listProducts(orm: Orm, input: ListProductsInput): Promise<
       costPrice: products.costPrice,
       stock,
       trackStock: products.trackStock,
+      lowStockThreshold: products.lowStockThreshold,
       description: products.description,
       categoryId: products.categoryId,
       categoryName,

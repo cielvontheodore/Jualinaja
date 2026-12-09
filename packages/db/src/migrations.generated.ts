@@ -21,4 +21,8 @@ export const migrations: readonly Migration[] = [
     id: '0003_funny_old_lace',
     sql: 'CREATE TABLE `sync_conflicts` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`mutation_id` text NOT NULL,\n\t`entity` text NOT NULL,\n\t`row_id` text,\n\t`code` text NOT NULL,\n\t`message` text,\n\t`local` text,\n\t`remote` text,\n\t`created_at` integer NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE `orders` ADD `needs_review` integer DEFAULT false NOT NULL;--> statement-breakpoint\nALTER TABLE `orders` ADD `needs_review_reason` text;--> statement-breakpoint\nALTER TABLE `outbox` ADD `business_id` text;',
   },
+  {
+    id: '0004_concerned_war_machine',
+    sql: 'ALTER TABLE `products` ADD `low_stock_threshold` integer DEFAULT 0 NOT NULL;',
+  },
 ]

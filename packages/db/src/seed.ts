@@ -459,6 +459,7 @@ export async function seedDemoData(
         sell_price: product.price,
         cost_price: product.cost,
         track_stock: 1,
+        low_stock_threshold: 5,
         is_active: 1,
         sort_order: index + 1,
         version: 1,

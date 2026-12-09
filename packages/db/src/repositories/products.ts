@@ -16,6 +16,7 @@ export interface CreateProductInput {
   readonly sellPrice: number
   readonly costPrice?: number
   readonly trackStock?: boolean
+  readonly lowStockThreshold?: number
   readonly initialStock?: number
   readonly userId: string
   readonly now?: number
@@ -34,6 +35,7 @@ export interface UpdateProductInput {
   readonly sellPrice: number
   readonly costPrice?: number
   readonly trackStock?: boolean
+  readonly lowStockThreshold?: number
   readonly userId: string
   readonly now?: number
 }
@@ -61,6 +63,7 @@ interface NormalizedFields {
   readonly sellPrice: number
   readonly costPrice: number
   readonly trackStock: boolean
+  readonly lowStockThreshold: number
 }
 
 function cleanText(value: string | null | undefined): string | null {
@@ -75,6 +78,14 @@ function money(value: number, label: string): number {
   return value
 }
 
+function normalizeThreshold(value: number | undefined): number {
+  const threshold = value ?? 0
+  if (!Number.isSafeInteger(threshold) || threshold < 0) {
+    throw new Error('Ambang stok rendah harus bilangan bulat tidak negatif')
+  }
+  return threshold
+}
+
 function normalizeFields(input: {
   readonly name: string
   readonly sku?: string | null
@@ -85,6 +96,7 @@ function normalizeFields(input: {
   readonly sellPrice: number
   readonly costPrice?: number
   readonly trackStock?: boolean
+  readonly lowStockThreshold?: number
 }): NormalizedFields {
   const name = input.name.trim()
   if (name.length === 0) throw new Error('Nama produk wajib diisi')
@@ -102,6 +114,7 @@ function normalizeFields(input: {
     sellPrice: money(input.sellPrice, 'Harga jual'),
     costPrice: money(input.costPrice ?? 0, 'Harga modal'),
     trackStock: input.trackStock ?? true,
+    lowStockThreshold: normalizeThreshold(input.lowStockThreshold),
   }
 }
 
@@ -180,6 +193,7 @@ function productPayload(
     sellPrice: fields.sellPrice,
     costPrice: fields.costPrice,
     trackStock: fields.trackStock,
+    lowStockThreshold: fields.lowStockThreshold,
     isActive: true,
     version,
     updatedAt,
@@ -220,6 +234,7 @@ export async function createProduct(
       sellPrice: fields.sellPrice,
       costPrice: fields.costPrice,
       trackStock: fields.trackStock,
+      lowStockThreshold: fields.lowStockThreshold,
       isActive: true,
       sortOrder: 0,
       version: 1,
@@ -347,6 +362,7 @@ export async function updateProduct(
         sellPrice: fields.sellPrice,
         costPrice: fields.costPrice,
         trackStock: fields.trackStock,
+        lowStockThreshold: fields.lowStockThreshold,
         version,
         updatedAt: now,
       })
