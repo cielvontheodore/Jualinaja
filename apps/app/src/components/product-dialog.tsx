@@ -1,5 +1,5 @@
 import type { CatalogCategory, CatalogProduct } from '@jualinaja/db'
-import { Wand2 } from 'lucide-react'
+import { Wand2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   barcodeError,
@@ -301,33 +301,47 @@ export function ProductDialog({
         </div>
 
         <div className="rounded-control border border-line bg-surface-muted px-3 py-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-muted">Harga bertingkat</p>
-              <p className="text-[11px] text-faint">
-                Contoh: qty 3 = Rp 100.000. Sisa qty tetap harga normal.
+              <p className="text-[11px] leading-4 text-faint">
+                Contoh: qty 3 = Rp 100.000 (harga total). Sisa qty tetap harga normal.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setForm((previous) => ({
-                  ...previous,
-                  priceTiers: [
-                    ...previous.priceTiers,
-                    { key: crypto.randomUUID(), minQty: '', totalPrice: '', label: '' },
-                  ],
-                }))
-              }
-              className="h-8 rounded-control border border-line bg-surface px-2.5 text-xs font-medium hover:bg-surface"
-            >
-              Tambah tier
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {form.priceTiers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setForm((previous) => ({ ...previous, priceTiers: [] }))}
+                  className="h-8 rounded-control px-2 text-xs font-medium text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                >
+                  Hapus semua
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((previous) => ({
+                    ...previous,
+                    priceTiers: [
+                      ...previous.priceTiers,
+                      { key: crypto.randomUUID(), minQty: '', totalPrice: '', label: '' },
+                    ],
+                  }))
+                }
+                className="h-8 rounded-control border border-line bg-surface px-2.5 text-xs font-medium hover:bg-surface"
+              >
+                Tambah tier
+              </button>
+            </div>
           </div>
           {form.priceTiers.length > 0 && (
-            <div className="mt-2 space-y-2">
+            <div className="mt-2.5 space-y-2">
               {form.priceTiers.map((tier, index) => (
-                <div key={tier.id ?? tier.key} className="grid grid-cols-[80px_1fr_1fr_auto] gap-2">
+                <div
+                  key={tier.id ?? tier.key}
+                  className="grid grid-cols-[64px_minmax(0,1fr)_36px] gap-2 sm:grid-cols-[80px_minmax(0,1fr)_minmax(0,1fr)_36px]"
+                >
                   <input
                     value={tier.minQty}
                     onChange={(event) =>
@@ -341,7 +355,7 @@ export function ProductDialog({
                     inputMode="numeric"
                     aria-label={`Qty minimum tier ${index + 1}`}
                     placeholder="Qty"
-                    className="h-9 rounded-control border border-line bg-surface px-2 text-sm tabular focus:border-accent focus:outline-none"
+                    className="col-start-1 row-start-1 h-9 min-w-0 rounded-control border border-line bg-surface px-2 text-sm tabular focus:border-accent focus:outline-none"
                   />
                   <input
                     value={tier.totalPrice}
@@ -356,7 +370,7 @@ export function ProductDialog({
                     inputMode="numeric"
                     aria-label={`Harga tier ${index + 1}`}
                     placeholder="Rp total"
-                    className="h-9 rounded-control border border-line bg-surface px-2 text-sm tabular focus:border-accent focus:outline-none"
+                    className="col-start-2 row-start-1 h-9 min-w-0 rounded-control border border-line bg-surface px-2 text-sm tabular focus:border-accent focus:outline-none"
                   />
                   <input
                     value={tier.label}
@@ -370,7 +384,7 @@ export function ProductDialog({
                     }
                     aria-label={`Label tier ${index + 1}`}
                     placeholder="Label (opsional)"
-                    className="h-9 rounded-control border border-line bg-surface px-2 text-sm focus:border-accent focus:outline-none"
+                    className="col-span-3 col-start-1 row-start-2 h-9 min-w-0 rounded-control border border-line bg-surface px-2 text-sm focus:border-accent focus:outline-none sm:col-span-1 sm:col-start-3 sm:row-start-1"
                   />
                   <button
                     type="button"
@@ -383,9 +397,10 @@ export function ProductDialog({
                       }))
                     }
                     aria-label={`Hapus tier ${index + 1}`}
-                    className="flex size-9 items-center justify-center rounded-control text-muted hover:bg-danger-soft hover:text-danger"
+                    title="Hapus tier"
+                    className="col-start-3 row-start-1 flex size-9 items-center justify-center rounded-control border border-line bg-surface text-muted transition-colors hover:border-danger hover:bg-danger-soft hover:text-danger sm:col-start-4"
                   >
-                    ×
+                    <X aria-hidden className="size-4" strokeWidth={1.75} />
                   </button>
                 </div>
               ))}
