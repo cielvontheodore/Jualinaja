@@ -12,12 +12,15 @@ import { TcpTransport, tauriAvailable } from './tcp.ts'
 import type { PrinterConfig, PrinterTransport } from './types.ts'
 import { normalizePrinterConfig } from './types.ts'
 import { WebUsbTransport } from './usb.ts'
+import { NativeUsbTransport } from './usb-native.ts'
 
 export { serialApi } from './serial.ts'
 export { tauriAvailable } from './tcp.ts'
 export type { PrinterConfig, PrinterConnection } from './types.ts'
 export { DEFAULT_PRINTER_CONFIG, normalizePrinterConfig } from './types.ts'
 export { usbApi } from './usb.ts'
+export type { NativeUsbPrinter } from './usb-native.ts'
+export { listNativeUsbPrinters, nativeUsbKey } from './usb-native.ts'
 
 const PRINTER_KEY = 'printer'
 
@@ -62,6 +65,18 @@ export async function connectPrinter(config: PrinterConfig): Promise<ConnectResu
     }
   }
 
+  if (config.connection === 'usb-native') {
+    if (!tauriAvailable()) {
+      throw new Error('USB native hanya tersedia di aplikasi desktop.')
+    }
+    if (!config.usb) {
+      throw new Error('Pilih printer USB yang terdeteksi terlebih dahulu.')
+    }
+    const transport = new NativeUsbTransport(config.usb)
+    activeTransport = transport
+    return { label: transport.label, config }
+  }
+
   if (config.connection === 'serial') {
     const transport = await WebSerialTransport.connect(config.serial, {
       requestAccess: true,
@@ -94,15 +109,25 @@ async function ensureTransport(config: PrinterConfig): Promise<PrinterTransport>
     const expectedKind =
       config.connection === 'usb'
         ? 'web-usb'
-        : config.connection === 'serial'
-          ? 'web-serial'
-          : 'tcp'
+        : config.connection === 'usb-native'
+          ? 'native-usb'
+          : config.connection === 'serial'
+            ? 'web-serial'
+            : 'tcp'
     if (activeTransport.kind === expectedKind) return activeTransport
     await disconnectPrinter()
   }
 
   if (config.connection === 'usb') {
     activeTransport = await WebUsbTransport.connect(config.usb, { requestAccess: false })
+    return activeTransport
+  }
+
+  if (config.connection === 'usb-native') {
+    if (!tauriAvailable() || !config.usb) {
+      throw new Error('Printer USB belum siap. Pilih printer lewat Pengaturan.')
+    }
+    activeTransport = new NativeUsbTransport(config.usb)
     return activeTransport
   }
 

@@ -1,6 +1,6 @@
 import type { PaperWidth } from '@jualinaja/printing'
 
-export type PrinterConnection = 'html' | 'usb' | 'serial' | 'tcp'
+export type PrinterConnection = 'html' | 'usb' | 'usb-native' | 'serial' | 'tcp'
 
 export interface UsbIdentity {
   readonly vendorId: number
@@ -33,7 +33,7 @@ export interface PrinterConfig {
 }
 
 export interface PrinterTransport {
-  readonly kind: 'web-usb' | 'web-serial' | 'tcp'
+  readonly kind: 'web-usb' | 'native-usb' | 'web-serial' | 'tcp'
   readonly label: string
   write(bytes: Uint8Array): Promise<void>
   close(): Promise<void>
@@ -52,7 +52,7 @@ export const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
   tcp: null,
 }
 
-const CONNECTIONS: readonly PrinterConnection[] = ['html', 'usb', 'serial', 'tcp']
+const CONNECTIONS: readonly PrinterConnection[] = ['html', 'usb', 'usb-native', 'serial', 'tcp']
 const PAPERS: readonly PaperWidth[] = [58, 80]
 const BAUD_RATES = [9600, 19200, 38400, 57600, 115200] as const
 

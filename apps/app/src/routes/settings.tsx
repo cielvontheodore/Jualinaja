@@ -19,6 +19,9 @@ import { formatDateTime } from '../lib/format'
 import {
   connectPrinter,
   kickCashDrawer,
+  listNativeUsbPrinters,
+  type NativeUsbPrinter,
+  nativeUsbKey,
   type PrinterConfig,
   type PrinterConnection,
   savePrinterConfig,
@@ -33,6 +36,7 @@ import { queryKeys, usePrinterConfig, useQrisConfig } from '../lib/queries'
 const CONNECTION_LABEL: Record<PrinterConnection, string> = {
   html: 'HTML (semua browser)',
   usb: 'USB (WebUSB)',
+  'usb-native': 'USB langsung (desktop)',
   serial: 'Serial (Web Serial)',
   tcp: 'Jaringan / LAN (desktop)',
 }
@@ -60,16 +64,41 @@ export function SettingsPage() {
   const [connected, setConnected] = useState<string | null>(null)
   const [qrisBusy, setQrisBusy] = useState(false)
   const [qrisNotice, setQrisNotice] = useState<Notice | null>(null)
+  const [usbPrinters, setUsbPrinters] = useState<readonly NativeUsbPrinter[]>([])
+  const [usbLoading, setUsbLoading] = useState(false)
 
   useEffect(() => {
     if (configQuery.data) setForm(configQuery.data)
   }, [configQuery.data])
 
+  useEffect(() => {
+    if (form?.connection !== 'usb-native' || !tauriAvailable()) return
+    let active = true
+    setUsbLoading(true)
+    listNativeUsbPrinters()
+      .then((printers) => {
+        if (active) setUsbPrinters(printers)
+      })
+      .catch((error: unknown) => {
+        if (active) setNotice({ kind: 'error', text: errorMessage(error) })
+      })
+      .finally(() => {
+        if (active) setUsbLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [form?.connection])
+
   const usbSupported = usbApi() !== null
   const serialSupported = serialApi() !== null
-  const tcpSupported = tauriAvailable()
+  const desktopNative = tauriAvailable()
   const savedPrinter =
-    form?.connection === 'usb' ? form.usb : form?.connection === 'tcp' ? form.tcp : form?.serial
+    form?.connection === 'usb' || form?.connection === 'usb-native'
+      ? form.usb
+      : form?.connection === 'tcp'
+        ? form.tcp
+        : (form?.serial ?? null)
 
   function update<K extends keyof PrinterConfig>(key: K, value: PrinterConfig[K]) {
     setForm((previous) => (previous ? { ...previous, [key]: value } : previous))
@@ -107,6 +136,18 @@ export function SettingsPage() {
       setNotice({ kind: 'error', text: errorMessage(error) })
     } finally {
       setBusy(null)
+    }
+  }
+
+  async function refreshUsbPrinters() {
+    setUsbLoading(true)
+    setNotice(null)
+    try {
+      setUsbPrinters(await listNativeUsbPrinters())
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorMessage(error) })
+    } finally {
+      setUsbLoading(false)
     }
   }
 
@@ -224,13 +265,17 @@ export function SettingsPage() {
                   {CONNECTION_LABEL.usb}
                   {usbSupported ? '' : ' — tidak didukung browser ini'}
                 </option>
+                <option value="usb-native" disabled={!desktopNative}>
+                  {CONNECTION_LABEL['usb-native']}
+                  {desktopNative ? '' : ' — hanya di aplikasi desktop'}
+                </option>
                 <option value="serial" disabled={!serialSupported}>
                   {CONNECTION_LABEL.serial}
                   {serialSupported ? '' : ' — tidak didukung browser ini'}
                 </option>
-                <option value="tcp" disabled={!tcpSupported}>
+                <option value="tcp" disabled={!desktopNative}>
                   {CONNECTION_LABEL.tcp}
-                  {tcpSupported ? '' : ' — hanya di aplikasi desktop'}
+                  {desktopNative ? '' : ' — hanya di aplikasi desktop'}
                 </option>
               </select>
               <p className="mt-1.5 text-xs leading-5 text-muted">
@@ -243,7 +288,7 @@ export function SettingsPage() {
               <div className="rounded-control border border-line bg-surface-muted px-3 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm">
-                    {form.connection === 'usb' ? (
+                    {form.connection === 'usb' || form.connection === 'usb-native' ? (
                       <Usb aria-hidden className="size-4 text-muted" strokeWidth={1.75} />
                     ) : form.connection === 'tcp' ? (
                       <Network aria-hidden className="size-4 text-muted" strokeWidth={1.75} />
@@ -256,13 +301,17 @@ export function SettingsPage() {
                           ? form.usb
                             ? 'Printer USB tersimpan'
                             : 'Belum ada printer USB'
-                          : form.connection === 'tcp'
-                            ? form.tcp
-                              ? `${form.tcp.host}:${form.tcp.port}`
-                              : 'Belum ada printer jaringan'
-                            : form.serial
-                              ? 'Printer serial tersimpan'
-                              : 'Belum ada printer serial')}
+                          : form.connection === 'usb-native'
+                            ? form.usb
+                              ? (form.usb.productName ?? 'Printer USB tersimpan')
+                              : 'Belum ada printer USB'
+                            : form.connection === 'tcp'
+                              ? form.tcp
+                                ? `${form.tcp.host}:${form.tcp.port}`
+                                : 'Belum ada printer jaringan'
+                              : form.serial
+                                ? 'Printer serial tersimpan'
+                                : 'Belum ada printer serial')}
                     </span>
                   </div>
                   {form.connection !== 'tcp' && (
@@ -287,6 +336,80 @@ export function SettingsPage() {
                     Siap dipakai sampai tab ditutup atau printer dicabut.
                   </p>
                 )}
+              </div>
+            )}
+
+            {form.connection === 'usb-native' && (
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="printer-usb-native" className="text-sm font-medium">
+                    Printer terdeteksi
+                  </label>
+                  <button
+                    type="button"
+                    onClick={refreshUsbPrinters}
+                    disabled={usbLoading}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-60"
+                  >
+                    {usbLoading && (
+                      <Loader2 aria-hidden className="size-3.5 animate-spin" strokeWidth={1.75} />
+                    )}
+                    Cari ulang
+                  </button>
+                </div>
+                <select
+                  id="printer-usb-native"
+                  value={form.usb ? nativeUsbKey(form.usb) : ''}
+                  onChange={(event) => {
+                    const selected = usbPrinters.find(
+                      (printer) =>
+                        nativeUsbKey({
+                          vendorId: printer.vendorId,
+                          productId: printer.productId,
+                          serialNumber: printer.serialNumber,
+                        }) === event.target.value,
+                    )
+                    update(
+                      'usb',
+                      selected
+                        ? {
+                            vendorId: selected.vendorId,
+                            productId: selected.productId,
+                            serialNumber: selected.serialNumber,
+                            productName: selected.productName,
+                          }
+                        : null,
+                    )
+                  }}
+                  className="mt-1.5 h-10 w-full rounded-control border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
+                >
+                  <option value="">Pilih printer USB</option>
+                  {usbPrinters.map((printer) => {
+                    const identity = {
+                      vendorId: printer.vendorId,
+                      productId: printer.productId,
+                      serialNumber: printer.serialNumber,
+                      productName: printer.productName,
+                    }
+                    return (
+                      <option key={nativeUsbKey(identity)} value={nativeUsbKey(identity)}>
+                        {printer.productName ?? 'Printer USB'} ({printer.manufacturer ?? 'USB'}) ·{' '}
+                        {printer.vendorId.toString(16).padStart(4, '0')}:
+                        {printer.productId.toString(16).padStart(4, '0')}
+                      </option>
+                    )
+                  })}
+                </select>
+                {!usbLoading && usbPrinters.length === 0 && (
+                  <p className="mt-1.5 text-xs text-muted">
+                    Tidak ada printer USB terdeteksi. Pastikan kabel terpasang dan izin USB
+                    tersedia.
+                  </p>
+                )}
+                <p className="mt-1.5 text-xs leading-5 text-muted">
+                  Cetak langsung tanpa dialog browser. Di Linux, akses USB butuh aturan udev; di
+                  Windows, printer perlu driver WinUSB.
+                </p>
               </div>
             )}
 

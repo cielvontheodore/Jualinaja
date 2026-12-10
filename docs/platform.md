@@ -66,12 +66,32 @@ Capacitor 8 membutuhkan Java 21; JDK 17 akan gagal dengan
 ## Printer
 
 - Web: HTML, WebUSB, dan Web Serial.
-- Desktop: printer jaringan/LAN (TCP port 9100) lewat perintah Rust `print_tcp`.
-  Isi IP dan port di `/pengaturan`, lalu cetak tes.
+- Desktop: dua jalur native.
+  - **USB langsung**: pilih _USB langsung (desktop)_ di `/pengaturan`, klik
+    **Cari ulang**, lalu pilih printer. Driver memakai libusb (dibundel lewat
+    crate `rusb`), jadi tidak perlu driver printer khusus.
+  - **Jaringan/LAN**: isi IP dan port (biasanya 9100), lalu cetak tes.
 - Android/iOS: **belum ada transport native** untuk printer thermal. WebUSB dan
   Web Serial tidak tersedia di WebView. BLE/USB Android adalah pekerjaan
   lanjutan F7; untuk saat ini gunakan mode HTML bila perangkat mendukung dialog
   cetak.
+
+### Izin USB desktop
+
+- **Linux**: aplikasi butuh akses ke device USB. Buat aturan udev, misalnya
+  `/etc/udev/rules.d/99-jualinaja-printer.rules`:
+
+  ```udev
+  SUBSYSTEM=="usb", ATTR{idVendor}=="04b8", ATTR{idProduct}=="0202", MODE="0666"
+  ```
+
+  Ganti VID/PID sesuai printer (lihat output _Cari ulang_), lalu jalankan
+  `sudo udevadm control --reload-rules && sudo udevadm trigger`, cabut-pasang
+  printer, dan buka ulang aplikasi.
+- **Windows**: printer harus memakai driver **WinUSB**. Jika belum, gunakan
+  Zadig untuk mengganti driver ke WinUSB.
+- **macOS**: tidak perlu driver tambahan; berikan izin Input Monitoring/USB bila
+  diminta.
 
 ## Kamera
 
@@ -87,7 +107,9 @@ Pemindai barcode memakai `getUserMedia`.
 
 - Auto-update Tauri belum diaktifkan (butuh kunci signing dan hosting update).
 - Token perangkat masih di `localStorage`; keychain/Android Keystore belum.
-- Printer USB desktop dan BLE Android belum diimplementasikan.
+- Printer BLE Android dan iOS belum diimplementasikan.
+- Printer USB desktop sudah ada, tetapi belum diuji pada perangkat nyata di mesin
+  pengembangan ini.
 - Build iOS belum diverifikasi (butuh macOS).
 - Single instance dan file locking native belum diuji.
 - CI rilis bertanda tangan belum ada; build masih lokal.
