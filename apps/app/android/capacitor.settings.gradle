@@ -3,4 +3,4 @@ include ':capacitor-android'
 project(':capacitor-android').projectDir = new File('../../../node_modules/.pnpm/@capacitor+android@8.3.8_@capacitor+core@8.3.8/node_modules/@capacitor/android/capacitor')
 
 include ':capacitor-community-sqlite'
-project(':capacitor-community-sqlite').projectDir = new File('../../../node_modules/.pnpm/@capacitor-community+sqlite@8.1.1_@capacitor+core@8.3.8/node_modules/@capacitor-community/sqlite/android')
+project(':capacitor-community-sqlite').projectDir = new File('../../../node_modules/.pnpm/@capacitor-community+sqlite@8.1.1_patch_hash=338d582d417e3e3faf77609a8551d48aeef42b731d_084708219c849f0d9b3c1c83ee1ecc50/node_modules/@capacitor-community/sqlite/android')

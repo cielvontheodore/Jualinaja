@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@capacitor-community/sqlite@8.1.1':
+    hash: 338d582d417e3e3faf77609a8551d48aeef42b731df3bab937b48b92230de02b
+    path: patches/@capacitor-community__sqlite@8.1.1.patch
+
 importers:
 
   .:
@@ -65,7 +70,7 @@ importers:
     dependencies:
       '@capacitor-community/sqlite':
         specifier: ^8.1.1
-        version: 8.1.1(@capacitor/core@8.3.8)
+        version: 8.1.1(patch_hash=338d582d417e3e3faf77609a8551d48aeef42b731df3bab937b48b92230de02b)(@capacitor/core@8.3.8)
       '@capacitor/android':
         specifier: ^8.3.8
         version: 8.3.8(@capacitor/core@8.3.8)
@@ -2820,7 +2825,7 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.10':
     optional: true
 
-  '@capacitor-community/sqlite@8.1.1(@capacitor/core@8.3.8)':
+  '@capacitor-community/sqlite@8.1.1(patch_hash=338d582d417e3e3faf77609a8551d48aeef42b731df3bab937b48b92230de02b)(@capacitor/core@8.3.8)':
     dependencies:
       '@capacitor/core': 8.3.8
       jeep-sqlite: 2.8.0

@@ -103,6 +103,30 @@ Pemindai barcode memakai `getUserMedia`.
 - Desktop Linux: bergantung pada WebKitGTK dan portal kamera; belum diuji di
   perangkat nyata.
 
+## Patch Android SQLite
+
+`patches/@capacitor-community__sqlite@8.1.1.patch` memperbaiki bug di
+`Database.selectSQL()`: plugin memakai `getColumnIndex(getColumnName(i))`,
+yang mengembalikan `-1` untuk kolom ekspresi tanpa alias. Akibatnya query
+Drizzle dengan subquery/agregat gagal di Android dengan
+`Couldn't read row 0 column -1`.
+
+Patch memakai indeks kolom `i` secara langsung. Patch diterapkan otomatis oleh
+pnpm saat `pnpm install`; setelah mengubah patch, jalankan:
+
+```bash
+pnpm install
+cd apps/app
+pnpm exec cap sync android
+cd android
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk \
+ANDROID_HOME="$HOME/Android/Sdk" \
+./gradlew clean assembleDebug
+```
+
+`cap sync` penting karena `capacitor.settings.gradle` harus menunjuk ke paket
+yang sudah dipatch.
+
 ## Batasan F7 saat ini
 
 - Auto-update Tauri belum diaktifkan (butuh kunci signing dan hosting update).
