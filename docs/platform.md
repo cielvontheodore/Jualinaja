@@ -127,6 +127,32 @@ ANDROID_HOME="$HOME/Android/Sdk" \
 `cap sync` penting karena `capacitor.settings.gradle` harus menunjuk ke paket
 yang sudah dipatch.
 
+## Sync native lewat tunnel
+
+API mengizinkan CORS untuk origin native (`https://localhost` Android,
+`capacitor://localhost` iOS, `tauri://localhost`, `http://tauri.localhost`,
+serta `http://localhost:5173` untuk pengembangan). Origin tambahan bisa diisi
+lewat `APP_ORIGIN` atau daftar dipisah koma di `CORS_ORIGINS`. Route SSE
+`/v1/sync/stream` menulis header CORS sendiri karena memakai `reply.hijack()`.
+
+Untuk uji cepat tanpa VPS:
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+# URL sementara: https://<acak>.trycloudflare.com
+
+DATABASE_URL=postgres://jualinaja:jualinaja@localhost:5432/jualinaja \
+BETTER_AUTH_SECRET=... \
+BETTER_AUTH_URL=https://<acak>.trycloudflare.com \
+APP_ORIGIN=https://localhost \
+CORS_ORIGINS=https://<acak>.trycloudflare.com \
+pnpm --filter @jualinaja/api start
+```
+
+Di aplikasi Android, isi URL tunnel pada `/sinkronisasi`, daftar owner, lalu
+pairing perangkat. URL Quick Tunnel berubah tiap tunnel dijalankan ulang, jadi
+hanya untuk pengujian.
+
 ## Batasan F7 saat ini
 
 - Auto-update Tauri belum diaktifkan (butuh kunci signing dan hosting update).

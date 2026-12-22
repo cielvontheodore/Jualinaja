@@ -17,6 +17,7 @@ import { syncCommandSchema } from '@jualinaja/shared'
 import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { isAllowedOrigin } from '../cors.ts'
 import { getServerDatabase } from '../db.ts'
 import { requireDevice } from '../device-auth.ts'
 
@@ -104,12 +105,19 @@ export function registerSyncRoutes(app: FastifyInstance): void {
 
     reply.hijack()
     const response = reply.raw
-    response.writeHead(200, {
+    const origin = request.headers.origin
+    const headers: Record<string, string> = {
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache, no-transform',
       connection: 'keep-alive',
       'x-accel-buffering': 'no',
-    })
+    }
+    if (origin && isAllowedOrigin(origin)) {
+      headers['access-control-allow-origin'] = origin
+      headers['access-control-allow-credentials'] = 'true'
+      headers.vary = 'Origin'
+    }
+    response.writeHead(200, headers)
     response.write('retry: 5000\n\n')
 
     const unsubscribe = subscribeSyncEvents(device.businessId, () => {

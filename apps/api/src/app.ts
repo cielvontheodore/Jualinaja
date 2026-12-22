@@ -1,4 +1,6 @@
+import cors from '@fastify/cors'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { isAllowedOrigin } from './cors.ts'
 import { checkServerDatabase, closeApiDatabase, databaseUrl } from './db.ts'
 import { registerAuthRoutes } from './routes/auth.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
@@ -12,6 +14,14 @@ export interface BuildAppOptions {
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   const app = Fastify({ logger: options.logger ?? false })
+
+  app.register(cors, {
+    origin: (origin, callback) => {
+      callback(null, isAllowedOrigin(origin))
+    },
+    credentials: true,
+    maxAge: 600,
+  })
 
   app.get('/health/live', async () => ({
     status: 'ok',
