@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Cloud, CloudOff, RefreshCw, Unplug } from 'lucide-react'
 import { useState } from 'react'
 import { ConnectPanel } from '../components/connect-panel'
+import { PairingPanel } from '../components/pairing-panel'
 import { useSync } from '../components/sync-provider'
 import { getDatabase } from '../db'
 import { formatDateTime } from '../lib/format'
@@ -12,7 +13,7 @@ import {
   useOutboxSummary,
   useSyncConflicts,
 } from '../lib/queries'
-import { clearStoredSession } from '../lib/session'
+import { clearStoredSession, SESSION } from '../lib/session'
 import { clearSyncConfig, loadSyncConfig } from '../lib/sync/config'
 import { resolveConflictFromServer } from '../lib/sync/resolve'
 
@@ -221,58 +222,63 @@ export function SyncPage() {
       </div>
 
       {config ? (
-        <section className="mt-4 rounded-card border border-line bg-surface px-4 py-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold">{config.deviceName}</p>
-              <p className="mt-0.5 text-xs text-muted">
-                {config.businessId.slice(-6)} · outlet {config.outletId.slice(-6)}
-              </p>
-              <p className="mt-0.5 text-xs text-muted">
-                Terakhir sync:{' '}
-                {config.lastSyncAt ? formatDateTime(config.lastSyncAt) : 'belum pernah'}
-              </p>
+        <>
+          <section className="mt-4 rounded-card border border-line bg-surface px-4 py-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">{config.deviceName}</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {config.businessId.slice(-6)} · outlet {config.outletId.slice(-6)}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  Terakhir sync:{' '}
+                  {config.lastSyncAt ? formatDateTime(config.lastSyncAt) : 'belum pernah'}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void sync.syncNow()}
+                  disabled={sync.running}
+                  className="inline-flex h-10 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-strong disabled:opacity-60"
+                >
+                  <RefreshCw
+                    aria-hidden
+                    className={sync.running ? 'size-4 animate-spin' : 'size-4'}
+                    strokeWidth={1.75}
+                  />
+                  {sync.running ? 'Menyinkron…' : 'Sinkron sekarang'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleForget}
+                  className="inline-flex size-10 items-center justify-center rounded-control border border-line bg-surface text-muted hover:bg-danger-soft hover:text-danger"
+                  aria-label="Lupakan perangkat"
+                  title="Lupakan perangkat"
+                >
+                  <Unplug aria-hidden className="size-4" strokeWidth={1.75} />
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => void sync.syncNow()}
-                disabled={sync.running}
-                className="inline-flex h-10 items-center gap-2 rounded-control bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-strong disabled:opacity-60"
+            {sync.lastResult?.error && (
+              <p
+                role="status"
+                className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-xs text-danger"
               >
-                <RefreshCw
-                  aria-hidden
-                  className={sync.running ? 'size-4 animate-spin' : 'size-4'}
-                  strokeWidth={1.75}
-                />
-                {sync.running ? 'Menyinkron…' : 'Sinkron sekarang'}
-              </button>
-              <button
-                type="button"
-                onClick={handleForget}
-                className="inline-flex size-10 items-center justify-center rounded-control border border-line bg-surface text-muted hover:bg-danger-soft hover:text-danger"
-                aria-label="Lupakan perangkat"
-                title="Lupakan perangkat"
-              >
-                <Unplug aria-hidden className="size-4" strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-          {sync.lastResult?.error && (
-            <p
-              role="status"
-              className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-xs text-danger"
-            >
-              {sync.lastResult.error}
-            </p>
+                {sync.lastResult.error}
+              </p>
+            )}
+            {sync.lastResult && !sync.lastResult.error && !sync.lastResult.skipped && (
+              <p className="mt-3 text-xs text-muted">
+                {sync.lastResult.pushed} terkirim · {sync.lastResult.pulled} diterima
+                {sync.lastResult.conflicts > 0 ? ` · ${sync.lastResult.conflicts} konflik` : ''}
+              </p>
+            )}
+          </section>
+          {(SESSION.role === 'owner' || SESSION.role === 'admin') && (
+            <PairingPanel config={config} />
           )}
-          {sync.lastResult && !sync.lastResult.error && !sync.lastResult.skipped && (
-            <p className="mt-3 text-xs text-muted">
-              {sync.lastResult.pushed} terkirim · {sync.lastResult.pulled} diterima
-              {sync.lastResult.conflicts > 0 ? ` · ${sync.lastResult.conflicts} konflik` : ''}
-            </p>
-          )}
-        </section>
+        </>
       ) : (
         <ConnectPanel />
       )}

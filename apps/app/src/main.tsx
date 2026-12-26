@@ -9,6 +9,22 @@ import { ShiftProvider } from './components/shift-context'
 import { SyncProvider } from './components/sync-provider'
 import { router } from './router'
 
+function isNativeShell(): boolean {
+  const capacitor = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  return (
+    (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) ||
+    capacitor?.isNativePlatform?.() === true
+  )
+}
+
+if (import.meta.env.PROD && !isNativeShell() && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+      console.warn('Service worker gagal didaftarkan', error)
+    })
+  })
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

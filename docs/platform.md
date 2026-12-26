@@ -153,6 +153,69 @@ Di aplikasi Android, isi URL tunnel pada `/sinkronisasi`, daftar owner, lalu
 pairing perangkat. URL Quick Tunnel berubah tiap tunnel dijalankan ulang, jadi
 hanya untuk pengujian.
 
+## PWA web (iPhone owner / desktop)
+
+Web build menghasilkan PWA:
+
+- `public/manifest.webmanifest`, ikon 192/512, dan `apple-touch-icon.png`.
+- `public/sw.js` diisi daftar precache oleh plugin Vite saat build, sehingga
+  seluruh asset (JS, CSS, font, WASM SQLite) tersedia offline.
+- Service worker hanya didaftarkan di web (tidak di APK/Tauri) dan memakai
+  network-first untuk navigasi + cache-first untuk asset.
+- Di iPhone: buka Safari → **Add to Home Screen**.
+
+Untuk pengujian lokal satu origin (app + proxy `/v1` + COOP/COEP):
+
+```bash
+pnpm build
+pnpm --filter @jualinaja/app preview --host 0.0.0.0 --port 4173
+cloudflared tunnel --url http://localhost:4173
+```
+
+Buka URL tunnel dari iPhone; pada `/sinkronisasi` kosongkan alamat server
+(same-origin). Deploy produksi memakai Caddy compose (`docs/deploy.md`) yang
+sudah menyajikan app + `/v1` dengan header COOP/COEP.
+
+Catatan iOS:
+
+- OPFS SQLite membutuhkan HTTPS + COOP/COEP; jika OPFS tidak tersedia app
+  memakai database in-memory (data hilang saat reload) dan menampilkan warning
+  di console.
+- Safari tidak mendukung WebUSB/Web Serial; cetak thermal tetap dari desktop.
+- Sync hanya berjalan saat PWA terbuka/foreground.
+
+## Release APK
+
+Konfigurasi signing membaca `apps/app/android/keystore.properties` (tidak
+di-commit). Salin dari `keystore.properties.example`, buat keystore sekali:
+
+```bash
+keytool -genkeypair -v -keystore ~/.config/jualinaja/release.jks \
+  -alias jualinaja -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Lalu build:
+
+```bash
+pnpm --filter @jualinaja/app build
+cd apps/app
+pnpm exec cap sync android
+cd android
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk \
+ANDROID_HOME="$HOME/Android/Sdk" \
+./gradlew clean assembleRelease
+```
+
+Hasil:
+
+```text
+apps/app/android/app/build/outputs/apk/release/app-release.apk
+```
+
+Simpan keystore dan password-nya baik-baik: update berikutnya harus memakai
+key yang sama. APK debug dan release punya signature berbeda, jadi pengguna
+debug harus uninstall sekali sebelum pindah ke release (data lokal hilang).
+
 ## Batasan F7 saat ini
 
 - Auto-update Tauri belum diaktifkan (butuh kunci signing dan hosting update).
@@ -162,6 +225,8 @@ hanya untuk pengujian.
   pengembangan ini.
 - Build iOS belum diverifikasi (butuh macOS).
 - Single instance dan file locking native belum diuji.
-- CI rilis bertanda tangan belum ada; build masih lokal.
+- Build release APK memakai keystore lokal; CI rilis otomatis/bertanda tangan
+  belum ada.
+- BLE Android, auto-update, keychain/Keystore, dan iOS native ditunda.
 
 Item di atas dilacak di `docs/implementation-plan.md` bagian F7.

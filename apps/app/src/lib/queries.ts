@@ -423,7 +423,8 @@ export function useOutboxCount() {
     queryFn: async () => {
       const database = await getDatabase()
       const rows = await database.driver.all<{ count: number }>(
-        "SELECT count(*) AS count FROM outbox WHERE status IN ('pending', 'retry', 'in_flight')",
+        "SELECT count(*) AS count FROM outbox WHERE business_id = ? AND status IN ('pending', 'retry', 'in_flight')",
+        [SESSION.businessId],
       )
       return rows[0]?.count ?? 0
     },
@@ -454,9 +455,10 @@ export function useOutboxEntries(limit = 50) {
       }>(
         `SELECT id, type, status, attempts, last_error AS lastError, created_at AS createdAt
          FROM outbox
+         WHERE business_id = ?
          ORDER BY created_at DESC
          LIMIT ?`,
-        [limit],
+        [SESSION.businessId, limit],
       )
       return rows
     },
@@ -469,7 +471,8 @@ export function useOutboxSummary() {
     queryFn: async () => {
       const database = await getDatabase()
       const rows = await database.driver.all<{ status: string; count: number }>(
-        'SELECT status, count(*) AS count FROM outbox GROUP BY status',
+        'SELECT status, count(*) AS count FROM outbox WHERE business_id = ? GROUP BY status',
+        [SESSION.businessId],
       )
       return Object.fromEntries(rows.map((row) => [row.status, row.count]))
     },
