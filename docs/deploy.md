@@ -51,6 +51,7 @@ Pasang `caddy-root.crt` di perangkat yang akan membuka app.
 - SSE sync memakai `flush_interval -1` supaya tidak dibuffer.
 - Untuk domain publik, hapus `tls internal` dari `infra/Caddyfile` agar Caddy memakai Let's Encrypt.
 - Jangan buka port Postgres ke internet.
+- Tanpa buka port router: pakai [deploy-cloudflare-tunnel.md](./deploy-cloudflare-tunnel.md).
 - Backup & restore drill: lihat [backup.md](./backup.md).
 - Backup:
 

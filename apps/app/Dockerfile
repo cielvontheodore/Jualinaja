@@ -9,4 +9,5 @@ RUN pnpm --filter @jualinaja/app build
 
 FROM caddy:2-alpine
 COPY --from=build /repo/apps/app/dist /srv
-COPY infra/Caddyfile /etc/caddy/Caddyfile
+ARG CADDYFILE=infra/Caddyfile
+COPY ${CADDYFILE} /etc/caddy/Caddyfile

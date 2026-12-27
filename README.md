@@ -51,6 +51,8 @@ pnpm build       # build web
 pnpm infra:down  # matikan infrastruktur
 pnpm infra:prod:up   # deploy produksi laptop/LAN (lihat docs/deploy.md)
 pnpm infra:prod:down
+pnpm backup:drill    # backup + restore drill + checksum (butuh Docker + Python 3)
+pnpm audit:prod      # audit dependency produksi
 ```
 
 ## Struktur
@@ -87,7 +89,9 @@ Cross-Origin-Embedder-Policy: require-corp
 - [implementation-plan.md](./docs/implementation-plan.md)
 - [deploy.md](./docs/deploy.md)
 - [security.md](./docs/security.md) · [backup.md](./docs/backup.md)
-- [deploy-vps.md](./docs/deploy-vps.md) · [troubleshooting.md](./docs/troubleshooting.md) · [accessibility.md](./docs/accessibility.md)
+- [deploy-vps.md](./docs/deploy-vps.md) · [deploy-cloudflare-tunnel.md](./docs/deploy-cloudflare-tunnel.md)
+- [troubleshooting.md](./docs/troubleshooting.md) · [accessibility.md](./docs/accessibility.md)
+- [pilot.md](./docs/pilot.md) · [release-checklist.md](./docs/release-checklist.md) · [CHANGELOG.md](./CHANGELOG.md) · [ROADMAP.md](./ROADMAP.md) · [SECURITY.md](./SECURITY.md)
 - [ADR](./docs/adr/README.md)
 - [Kontribusi](./CONTRIBUTING.md) · [Kode etik](./CODE_OF_CONDUCT.md)
 

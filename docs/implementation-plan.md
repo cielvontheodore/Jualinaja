@@ -281,6 +281,8 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 ### F9 — Beta pilot & rilis v1.0 (minggu 18)
 
+**Status F9 (persiapan selesai, pilot belum)**: versi dinaikkan ke 1.0.0, `CHANGELOG.md`, `SECURITY.md`, `ROADMAP.md`, `docs/release-checklist.md`, draf pengumuman, pilot kit (`docs/pilot.md`, checklist toko, formulir feedback, template CSV), dan deploy Cloudflare Tunnel (`infra/Caddyfile.tunnel`, `infra/compose.tunnel.yaml`, `docs/deploy-cloudflare-tunnel.md`). Belum: pilot UMKM nyata, tag/rillis v1.0, verifikasi manual di perangkat/VPS.
+
 **Tujuan**: validasi di lapangan dan rilis publik.
 
 **Pekerjaan**

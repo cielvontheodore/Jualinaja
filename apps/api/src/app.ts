@@ -79,7 +79,7 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 
   app.get('/v1/meta', async () => ({
     name: 'Jualinaja',
-    version: '0.0.0',
+    version: '1.0.0',
     stage: 'F4',
     database: databaseUrl().replace(/:\/\/[^@]+@/, '://***@'),
   }))
