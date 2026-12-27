@@ -84,7 +84,7 @@ describe('shifts', () => {
       openingFloat: 200_000,
     })
 
-    await expect(openTestShift()).rejects.toThrow('already open')
+    await expect(openTestShift()).rejects.toThrow('sudah terbuka')
   })
 
   it('computes expected cash from cash sales and closes the shift', async () => {
@@ -206,7 +206,7 @@ describe('shifts', () => {
         userId: DEMO_USER_ID,
         countedCash: 200_000,
       }),
-    ).rejects.toThrow('already closed')
+    ).rejects.toThrow('sudah ditutup')
   })
 })
 

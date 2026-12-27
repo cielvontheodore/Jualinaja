@@ -2,6 +2,7 @@ import cors from '@fastify/cors'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { isAllowedOrigin } from './cors.ts'
 import { checkServerDatabase, closeApiDatabase, databaseUrl } from './db.ts'
+import { getMetrics } from './metrics.ts'
 import {
   createRateLimitMiddleware,
   type RateLimitConfig,
@@ -69,6 +70,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       }
     }
   })
+
+  app.get('/health/metrics', async () => ({
+    status: 'ok',
+    service: 'jualinaja-api',
+    ...getMetrics(),
+  }))
 
   app.get('/v1/meta', async () => ({
     name: 'Jualinaja',

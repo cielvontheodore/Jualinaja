@@ -36,6 +36,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-control bg-accent px-3 py-2 text-sm font-medium text-surface focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Lewati ke konten
+      </a>
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-surface pl-[env(safe-area-inset-left)] md:flex">
         <div className="flex h-16 items-center gap-2 px-4">
           <span className="flex size-8 items-center justify-center rounded-control bg-accent text-surface">
@@ -106,7 +112,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1400px] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6"
+        >
           {children}
         </main>
       </div>

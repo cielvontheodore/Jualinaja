@@ -261,7 +261,7 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 ### F8 — Hardening, backup, dokumentasi (minggu 16–17)
 
-**Status F8 (berjalan)**: rate limit API (register/login/pairing/sync/katalog), audit otorisasi lintas bisnis + test, mutation ID tidak bocor lintas bisnis, kode pairing unik, CSP + header keamanan di preview/Caddy, upgrade Capacitor 8.7.2 (advisory kritis), script backup/restore drill dengan checksum identik, dokumentasi [security.md](./security.md) dan [backup.md](./backup.md). Belum: load test sync, storage penuh/clock skew, observability/metrik, panduan VPS lengkap, audit aksesibilitas/i18n, bug bash tambahan.
+**Status F8 (berjalan)**: rate limit API (register/login/pairing/sync/katalog), audit otorisasi lintas bisnis + test, mutation ID tidak bocor lintas bisnis, kode pairing unik, CSP + header keamanan di preview/Caddy, upgrade Capacitor 8.7.2 (advisory kritis), script backup/restore drill dengan checksum identik, dokumentasi [security.md](./security.md) dan [backup.md](./backup.md). Juga: skrip load test `apps/api/scripts/sync-load.ts` (10 device, 50.000 transaksi; lokal 50.000 push ±300 dtk, pull 50.001 perubahan ±2,3 dtk), test clock skew + batch limit + SSE reconnect, endpoint `/health/metrics` + log push, panduan [deploy-vps.md](./deploy-vps.md)/[troubleshooting.md](./troubleshooting.md), audit [accessibility.md](./accessibility.md), E2E offline sale (menemukan & memperbaiki bug React Query menahan mutation saat offline → `networkMode: 'always'`). Total 23 E2E. Belum: uji storage penuh perangkat nyata, screen reader manual, dan beberapa item observability lanjutan.
 
 **Tujuan**: layak dipakai UMKM nyata.
 

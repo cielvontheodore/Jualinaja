@@ -106,7 +106,7 @@ describe('voidSale', () => {
     await voidSale(database, { orderId: ORDER_ID, userId: DEMO_USER_ID })
 
     await expect(voidSale(database, { orderId: ORDER_ID, userId: DEMO_USER_ID })).rejects.toThrow(
-      'Only completed sales can be voided',
+      'Hanya transaksi selesai yang bisa di-void',
     )
   })
 

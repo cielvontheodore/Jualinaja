@@ -92,8 +92,8 @@ export async function createSale(
   database: Database,
   input: CreateSaleInput,
 ): Promise<CreateSaleResult> {
-  if (input.items.length === 0) throw new Error('Sale must have at least one item')
-  if (input.items.length > 200) throw new Error('Sale cannot have more than 200 items')
+  if (input.items.length === 0) throw new Error('Penjualan harus punya minimal satu item')
+  if (input.items.length > 200) throw new Error('Penjualan tidak boleh lebih dari 200 item')
 
   const tenders = input.payments.map((payment) => ({
     method: payment.method,
@@ -101,7 +101,7 @@ export async function createSale(
     tendered: payment.tendered,
   }))
   const summary = summarizeTenders(input.total, tenders)
-  if (!summary.valid) throw new Error(`Payments are not valid: ${summary.error}`)
+  if (!summary.valid) throw new Error(`Pembayaran tidak valid: ${summary.error}`)
 
   const normalized = normalizeTenders(input.total, tenders)
   const now = input.clientCreatedAt
@@ -270,9 +270,9 @@ export async function voidSale(database: Database, input: VoidSaleInput): Promis
   const result = await database.transaction(async (tx) => {
     const [order] = await tx.orm.select().from(orders).where(eq(orders.id, input.orderId)).limit(1)
 
-    if (!order) throw new Error('Sale not found')
+    if (!order) throw new Error('Transaksi tidak ditemukan')
     if (order.status !== 'completed' && order.status !== 'paid') {
-      throw new Error('Only completed sales can be voided')
+      throw new Error('Hanya transaksi selesai yang bisa di-void')
     }
 
     const [refundRow] = await tx.orm
@@ -295,7 +295,7 @@ export async function voidSale(database: Database, input: VoidSaleInput): Promis
       .where(eq(orderItems.orderId, order.id))
 
     for (const item of items) {
-      if (!item.productId) throw new Error('Order item has no product')
+      if (!item.productId) throw new Error('Item transaksi tidak punya produk')
       const variantKey = item.variantId ?? ''
       await tx.orm
         .insert(stockLevels)

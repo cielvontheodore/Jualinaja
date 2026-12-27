@@ -22,23 +22,59 @@ export function Modal({
   wide = false,
 }: ModalProps) {
   const titleId = useId()
+  const descriptionId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!open) return
 
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    function focusables(): HTMLElement[] {
+      const panel = panelRef.current
+      if (!panel) return []
+      return Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.offsetParent !== null)
+    }
+
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const items = focusables()
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
     }
 
     document.addEventListener('keydown', onKeyDown)
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    panelRef.current?.querySelector<HTMLElement>('input, button, select, textarea')?.focus()
+    const panel = panelRef.current
+    const initial =
+      panel?.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])',
+      ) ?? panel?.querySelector<HTMLElement>('button:not([disabled])')
+    initial?.focus()
 
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
+      previousFocusRef.current?.focus()
     }
   }, [open, onClose])
 
@@ -57,6 +93,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         className={cn(
           'relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-panel border border-line bg-surface shadow-soft sm:rounded-panel print:max-h-none print:border-0 print:shadow-none',
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md',
@@ -68,7 +105,11 @@ export function Modal({
             <h2 id={titleId} className="text-sm font-semibold">
               {title}
             </h2>
-            {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
+            {description && (
+              <p id={descriptionId} className="mt-0.5 text-xs text-muted">
+                {description}
+              </p>
+            )}
           </div>
           <button
             type="button"

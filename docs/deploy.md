@@ -1,6 +1,6 @@
 # Deploy laptop / LAN
 
-Panduan singkat menjalankan Jualinaja di laptop sebagai server toko.
+Panduan singkat menjalankan Jualinaja di laptop sebagai server toko. Untuk VPS dengan domain publik, lihat [deploy-vps.md](./deploy-vps.md).
 
 ## Prasyarat
 
@@ -51,6 +51,7 @@ Pasang `caddy-root.crt` di perangkat yang akan membuka app.
 - SSE sync memakai `flush_interval -1` supaya tidak dibuffer.
 - Untuk domain publik, hapus `tls internal` dari `infra/Caddyfile` agar Caddy memakai Let's Encrypt.
 - Jangan buka port Postgres ke internet.
+- Backup & restore drill: lihat [backup.md](./backup.md).
 - Backup:
 
 ```bash

@@ -536,4 +536,64 @@ describeApi('sync push, pull, and bootstrap', () => {
     expect(body.stockLevels).toEqual([{ productId: 'product-sync-1', variantId: null, qty: 7 }])
     expect(body.cursor).toBeGreaterThan(0)
   })
+
+  it('menerima transaksi dengan jam client maju/mundur', async () => {
+    const futureBase = salePayload({
+      orderId: 'order-future',
+      number: 'SYN-F001',
+      deviceId: deviceOneId,
+    })
+    const pastBase = salePayload({
+      orderId: 'order-past',
+      number: 'SYN-P001',
+      deviceId: deviceOneId,
+    })
+    const future = {
+      ...futureBase,
+      order: { ...futureBase.order, clientCreatedAt: NOW + 365 * 24 * 60 * 60 * 1_000 },
+    }
+    const past = {
+      ...pastBase,
+      order: { ...pastBase.order, clientCreatedAt: NOW - 365 * 24 * 60 * 60 * 1_000 },
+    }
+
+    const catalog = await push(deviceOneToken, [
+      command('catalog-clock', 'catalog.upsert', deviceOneId, productPayload()),
+    ])
+    expect(catalog.statusCode, catalog.body).toBe(200)
+
+    const pushed = await push(deviceOneToken, [
+      command('sale-future', 'sale.create', deviceOneId, future),
+      command('sale-past', 'sale.create', deviceOneId, past),
+    ])
+    expect(pushed.statusCode, pushed.body).toBe(200)
+    expect(pushed.json().results.map((item: { status: string }) => item.status)).toEqual([
+      'applied',
+      'applied',
+    ])
+
+    const pulled = await pull(deviceTwoToken)
+    expect(pulled.statusCode, pulled.body).toBe(200)
+    const orders = pulled
+      .json()
+      .changes.filter((change: { entity: string }) => change.entity === 'order')
+    expect(orders).toHaveLength(2)
+  })
+
+  it('menolak batch lebih dari 50 mutation', async () => {
+    const mutations = Array.from({ length: 51 }, (_, index) =>
+      command(
+        `batch-${index}`,
+        'sale.create',
+        deviceOneId,
+        salePayload({
+          orderId: `order-batch-${index}`,
+          number: `SYN-B${index}`,
+          deviceId: deviceOneId,
+        }),
+      ),
+    )
+    const response = await push(deviceOneToken, mutations)
+    expect(response.statusCode).toBe(400)
+  })
 })

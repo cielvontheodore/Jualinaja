@@ -2,7 +2,7 @@
 
 Aplikasi kasir open source untuk UMKM Indonesia. Offline-first, jalan di HP, tablet, laptop, dan PC toko. Jualin aja.
 
-> Status: **F2 selesai; F3 web selesai; F4 selesai; F5 inventori; F6 laporan & pengaturan; F7 native parsial**. POS berjalan offline di SQLite/OPFS: tunai & split tender, diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Serial, QRIS statis, scan kamera, struk digital, kelola produk, dan label barcode. G2 software lulus; cetak fisik 58 mm berhasil, 80 mm belum. F4 menambahkan Postgres, Better Auth, pairing device, sync client/server, konflik, SSE, dan deploy laptop/LAN. F5 menambahkan penyesuaian stok, opname + CSV, riwayat movement, nilai persediaan, dan stok rendah. F6 selesai: laporan per produk/kategori/shift/kasir + ekspor CSV, impor produk CSV, harga bertingkat, pengguna + PIN lokal, audit log + filter, profil toko, pajak, metode bayar, footer struk, backup/restore, dan guard halaman admin. F7 jalur klien selesai: shell Tauri 2 dan Capacitor 8 dengan SQLite native, PWA offline untuk iPhone owner (manifest + service worker), sinkronisasi native dengan CORS, tombol pairing setelah terhubung, printer USB/LAN desktop, dan APK release bertanda tangan lokal; lihat [platform.md](./docs/platform.md). Lihat [implementation-plan.md](./docs/implementation-plan.md).
+> Status: **F2 selesai; F3 web selesai; F4 selesai; F5 inventori; F6 laporan & pengaturan; F7 native parsial**. POS berjalan offline di SQLite/OPFS: tunai & split tender, diskon, catatan, void, refund parsial, shift, hold/recall, riwayat, sync. F3 menambahkan struk ESC/POS 58/80 mm, printer WebUSB/Serial, QRIS statis, scan kamera, struk digital, kelola produk, dan label barcode. G2 software lulus; cetak fisik 58 mm berhasil, 80 mm belum. F4 menambahkan Postgres, Better Auth, pairing device, sync client/server, konflik, SSE, dan deploy laptop/LAN. F5 menambahkan penyesuaian stok, opname + CSV, riwayat movement, nilai persediaan, dan stok rendah. F6 selesai: laporan per produk/kategori/shift/kasir + ekspor CSV, impor produk CSV, harga bertingkat, pengguna + PIN lokal, audit log + filter, profil toko, pajak, metode bayar, footer struk, backup/restore, dan guard halaman admin. F7 jalur klien selesai: shell Tauri 2 dan Capacitor 8 dengan SQLite native, PWA offline untuk iPhone owner, sinkronisasi native dengan CORS, tombol pairing setelah terhubung, printer USB/LAN desktop, dan APK release bertanda tangan lokal. F8 berjalan: rate limit, audit otorisasi, CSP, upgrade Capacitor 8.7.2, backup/restore drill, load test sync 50 ribu transaksi, dokumentasi VPS/troubleshooting; lihat [security.md](./docs/security.md) dan [platform.md](./docs/platform.md). Lihat [implementation-plan.md](./docs/implementation-plan.md).
 
 ## Kenapa
 
@@ -87,6 +87,7 @@ Cross-Origin-Embedder-Policy: require-corp
 - [implementation-plan.md](./docs/implementation-plan.md)
 - [deploy.md](./docs/deploy.md)
 - [security.md](./docs/security.md) · [backup.md](./docs/backup.md)
+- [deploy-vps.md](./docs/deploy-vps.md) · [troubleshooting.md](./docs/troubleshooting.md) · [accessibility.md](./docs/accessibility.md)
 - [ADR](./docs/adr/README.md)
 - [Kontribusi](./CONTRIBUTING.md) · [Kode etik](./CODE_OF_CONDUCT.md)
 

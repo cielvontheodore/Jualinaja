@@ -84,7 +84,7 @@ export async function getShiftSummary(
     .where(eq(shifts.id, shiftId))
     .limit(1)
 
-  if (!shift) throw new Error('Shift not found')
+  if (!shift) throw new Error('Shift tidak ditemukan')
 
   const [cashSalesRow] = await database.orm
     .select({ total: sql<number>`coalesce(sum(${payments.amount}), 0)` })
@@ -143,7 +143,7 @@ function assertAmount(value: number, label: string): void {
 
 export async function openShift(database: Database, input: OpenShiftInput): Promise<ActiveShift> {
   assertAmount(input.openingFloat, 'openingFloat')
-  if (input.openingFloat < 0) throw new Error('openingFloat cannot be negative')
+  if (input.openingFloat < 0) throw new Error('Kas awal tidak boleh negatif')
 
   const now = input.now ?? Date.now()
 
@@ -154,7 +154,7 @@ export async function openShift(database: Database, input: OpenShiftInput): Prom
       .where(and(eq(shifts.deviceId, input.deviceId), eq(shifts.status, 'open')))
       .limit(1)
 
-    if (existing) throw new Error('Shift is already open for this device')
+    if (existing) throw new Error('Shift sudah terbuka untuk perangkat ini')
 
     await tx.orm.insert(shifts).values({
       id: input.id,
@@ -218,15 +218,15 @@ export async function closeShift(
   input: CloseShiftInput,
 ): Promise<ShiftCloseSummary> {
   assertAmount(input.countedCash, 'countedCash')
-  if (input.countedCash < 0) throw new Error('countedCash cannot be negative')
+  if (input.countedCash < 0) throw new Error('Kas hasil hitung tidak boleh negatif')
 
   const now = input.now ?? Date.now()
 
   return database.transaction(async (tx) => {
     const [shift] = await tx.orm.select().from(shifts).where(eq(shifts.id, input.shiftId)).limit(1)
 
-    if (!shift) throw new Error('Shift not found')
-    if (shift.status !== 'open') throw new Error('Shift is already closed')
+    if (!shift) throw new Error('Shift tidak ditemukan')
+    if (shift.status !== 'open') throw new Error('Shift sudah ditutup')
 
     const [cashSalesRow] = await tx.orm
       .select({ total: sql<number>`coalesce(sum(${payments.amount}), 0)` })
@@ -339,7 +339,7 @@ export interface CashMovementInput {
 
 export async function addCashMovement(database: Database, input: CashMovementInput): Promise<void> {
   assertAmount(input.amount, 'amount')
-  if (input.amount <= 0) throw new Error('Cash movement amount must be positive')
+  if (input.amount <= 0) throw new Error('Nominal kas masuk/keluar harus lebih dari nol')
 
   const now = input.now ?? Date.now()
 
@@ -355,8 +355,9 @@ export async function addCashMovement(database: Database, input: CashMovementInp
       .where(eq(shifts.id, input.shiftId))
       .limit(1)
 
-    if (!shift) throw new Error('Shift not found')
-    if (shift.status !== 'open') throw new Error('Cannot record cash on a closed shift')
+    if (!shift) throw new Error('Shift tidak ditemukan')
+    if (shift.status !== 'open')
+      throw new Error('Tidak bisa mencatat kas pada shift yang sudah ditutup')
 
     await tx.orm.insert(cashMovements).values({
       id: input.id,

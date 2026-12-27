@@ -20,6 +20,14 @@ import { z } from 'zod'
 import { isAllowedOrigin } from '../cors.ts'
 import { getServerDatabase } from '../db.ts'
 import { requireDevice } from '../device-auth.ts'
+import {
+  recordMutationOutcome,
+  recordPull,
+  recordPush,
+  recordStreamClose,
+  recordStreamEvent,
+  recordStreamOpen,
+} from '../metrics.ts'
 
 const pushSchema = z.object({
   mutations: z.array(syncCommandSchema).min(1).max(50),
@@ -44,12 +52,16 @@ export function registerSyncRoutes(app: FastifyInstance): void {
 
     const orm = getServerDatabase().orm
     const results = []
+    recordPush(parsed.data.mutations.length)
 
     for (const command of parsed.data.mutations) {
       try {
-        results.push(await processSyncCommand(orm, device, command))
+        const result = await processSyncCommand(orm, device, command)
+        recordMutationOutcome(result.status)
+        results.push(result)
       } catch (error) {
         if (error instanceof SyncCommandError) {
+          recordMutationOutcome('rejected')
           results.push({
             id: command.id,
             status: 'rejected',
@@ -61,6 +73,17 @@ export function registerSyncRoutes(app: FastifyInstance): void {
         throw error
       }
     }
+
+    request.log.info(
+      {
+        deviceId: device.id,
+        mutations: parsed.data.mutations.length,
+        applied: results.filter((item) => item.status === 'applied').length,
+        rejected: results.filter((item) => item.status === 'rejected').length,
+        conflicts: results.filter((item) => item.status === 'conflict').length,
+      },
+      'sync push',
+    )
 
     return { results, serverTime: Date.now() }
   })
@@ -91,6 +114,7 @@ export function registerSyncRoutes(app: FastifyInstance): void {
     const changes = rows
       .filter((row) => row.deviceId === null || row.deviceId !== device.id)
       .map(({ deviceId: _deviceId, ...row }) => row)
+    recordPull(changes.length)
     const last = rows.at(-1)
     return {
       changes,
@@ -119,17 +143,23 @@ export function registerSyncRoutes(app: FastifyInstance): void {
     }
     response.writeHead(200, headers)
     response.write('retry: 5000\n\n')
+    recordStreamOpen()
 
     const unsubscribe = subscribeSyncEvents(device.businessId, () => {
+      recordStreamEvent()
       response.write('event: change\ndata: {}\n\n')
     })
     const heartbeat = setInterval(() => {
       response.write(': ping\n\n')
     }, 25_000)
 
+    let closed = false
     function cleanup() {
+      if (closed) return
+      closed = true
       clearInterval(heartbeat)
       unsubscribe()
+      recordStreamClose()
       response.end()
     }
 

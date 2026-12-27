@@ -27,9 +27,15 @@ if (import.meta.env.PROD && !isNativeShell() && 'serviceWorker' in navigator) {
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    // Aplikasi offline-first: query/mutation lokal SQLite tidak boleh ditahan
+    // React Query saat navigator.onLine false. Sync diurus SyncProvider.
     queries: {
       staleTime: 30_000,
       retry: 1,
+      networkMode: 'always',
+    },
+    mutations: {
+      networkMode: 'always',
     },
   },
 })
