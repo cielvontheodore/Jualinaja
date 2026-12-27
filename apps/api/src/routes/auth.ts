@@ -28,23 +28,27 @@ function publicUser(user: {
 }
 
 export function registerAuthRoutes(app: FastifyInstance): void {
-  app.post('/v1/auth/register', async (request, reply) => {
-    const parsed = registerSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply
-        .code(400)
-        .send({ error: 'Nama, email, dan password (min. 8 karakter) wajib diisi' })
-    }
+  app.post(
+    '/v1/auth/register',
+    { preHandler: app.rateLimit('register') },
+    async (request, reply) => {
+      const parsed = registerSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply
+          .code(400)
+          .send({ error: 'Nama, email, dan password (min. 8 karakter) wajib diisi' })
+      }
 
-    try {
-      const result = await auth.api.signUpEmail({ body: parsed.data })
-      return { token: result.token, user: publicUser(result.user) }
-    } catch (error) {
-      return reply.code(authErrorStatus(error)).send({ error: authErrorMessage(error) })
-    }
-  })
+      try {
+        const result = await auth.api.signUpEmail({ body: parsed.data })
+        return { token: result.token, user: publicUser(result.user) }
+      } catch (error) {
+        return reply.code(authErrorStatus(error)).send({ error: authErrorMessage(error) })
+      }
+    },
+  )
 
-  app.post('/v1/auth/login', async (request, reply) => {
+  app.post('/v1/auth/login', { preHandler: app.rateLimit('login') }, async (request, reply) => {
     const parsed = loginSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.code(400).send({ error: 'Email dan password wajib diisi' })

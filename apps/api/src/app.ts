@@ -2,6 +2,11 @@ import cors from '@fastify/cors'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { isAllowedOrigin } from './cors.ts'
 import { checkServerDatabase, closeApiDatabase, databaseUrl } from './db.ts'
+import {
+  createRateLimitMiddleware,
+  type RateLimitConfig,
+  rateLimitConfigFromEnv,
+} from './rate-limit.ts'
 import { registerAuthRoutes } from './routes/auth.ts'
 import { registerCatalogRoutes } from './routes/catalog.ts'
 import { registerDeviceRoutes } from './routes/devices.ts'
@@ -10,10 +15,26 @@ import { registerSyncRoutes } from './routes/sync.ts'
 
 export interface BuildAppOptions {
   readonly logger?: boolean
+  readonly rateLimit?: Partial<RateLimitConfig>
 }
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
-  const app = Fastify({ logger: options.logger ?? false })
+  const app = Fastify({
+    logger: options.logger ?? false,
+    trustProxy: process.env.TRUST_PROXY === 'true',
+  })
+
+  app.decorate(
+    'rateLimit',
+    createRateLimitMiddleware({ ...rateLimitConfigFromEnv(), ...options.rateLimit }),
+  )
+
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('X-Content-Type-Options', 'nosniff')
+    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin')
+    reply.header('X-Frame-Options', 'DENY')
+    return payload
+  })
 
   app.register(cors, {
     origin: (origin, callback) => {

@@ -66,6 +66,14 @@ export async function processSyncCommand(
     .limit(1)
 
   if (existing) {
+    if (existing.businessId !== device.businessId) {
+      return {
+        id: command.id,
+        status: 'rejected',
+        code: 'FORBIDDEN',
+        message: 'Mutation ID sudah dipakai bisnis lain',
+      }
+    }
     return {
       id: command.id,
       status: 'duplicate',

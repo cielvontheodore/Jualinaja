@@ -27,6 +27,7 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: https://${DOMAIN:-localhost}
       APP_ORIGIN: https://${DOMAIN:-localhost}
+      TRUST_PROXY: "true"
       LOG_LEVEL: info
     depends_on:
       postgres:

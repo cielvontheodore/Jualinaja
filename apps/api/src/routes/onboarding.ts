@@ -16,34 +16,38 @@ const onboardSchema = z.object({
 })
 
 export function registerOnboardingRoutes(app: FastifyInstance): void {
-  app.post('/v1/onboarding', async (request, reply) => {
-    const session = await getAuthSession(request.headers)
-    if (!session) return reply.code(401).send({ error: 'Belum login' })
+  app.post(
+    '/v1/onboarding',
+    { preHandler: app.rateLimit('onboarding') },
+    async (request, reply) => {
+      const session = await getAuthSession(request.headers)
+      if (!session) return reply.code(401).send({ error: 'Belum login' })
 
-    const parsed = onboardSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.code(400).send({
-        error: 'Nama bisnis, kode outlet, dan nama outlet wajib diisi',
+      const parsed = onboardSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Nama bisnis, kode outlet, dan nama outlet wajib diisi',
+        })
+      }
+
+      const database = getServerDatabase()
+      const context = await onboardOwner(database.orm, {
+        authUserId: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        businessName: parsed.data.businessName,
+        outletCode: parsed.data.outletCode.toUpperCase(),
+        outletName: parsed.data.outletName,
       })
-    }
 
-    const database = getServerDatabase()
-    const context = await onboardOwner(database.orm, {
-      authUserId: session.user.id,
-      name: session.user.name,
-      email: session.user.email,
-      businessName: parsed.data.businessName,
-      outletCode: parsed.data.outletCode.toUpperCase(),
-      outletName: parsed.data.outletName,
-    })
-
-    return {
-      userId: context.userId,
-      businessId: context.businessId,
-      outletId: context.outletId,
-      role: context.role,
-    }
-  })
+      return {
+        userId: context.userId,
+        businessId: context.businessId,
+        outletId: context.outletId,
+        role: context.role,
+      }
+    },
+  )
 
   app.get('/v1/me', async (request, reply) => {
     const session = await getAuthSession(request.headers)

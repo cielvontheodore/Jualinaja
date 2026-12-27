@@ -261,6 +261,8 @@ Catatan: total person-weeks > kapasitas kalender (2 dev × 18 minggu × 0,8 = 28
 
 ### F8 — Hardening, backup, dokumentasi (minggu 16–17)
 
+**Status F8 (berjalan)**: rate limit API (register/login/pairing/sync/katalog), audit otorisasi lintas bisnis + test, mutation ID tidak bocor lintas bisnis, kode pairing unik, CSP + header keamanan di preview/Caddy, upgrade Capacitor 8.7.2 (advisory kritis), script backup/restore drill dengan checksum identik, dokumentasi [security.md](./security.md) dan [backup.md](./backup.md). Belum: load test sync, storage penuh/clock skew, observability/metrik, panduan VPS lengkap, audit aksesibilitas/i18n, bug bash tambahan.
+
 **Tujuan**: layak dipakai UMKM nyata.
 
 **Pekerjaan**

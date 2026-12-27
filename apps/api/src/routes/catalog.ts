@@ -23,7 +23,7 @@ interface CatalogActor {
 }
 
 export function registerCatalogRoutes(app: FastifyInstance): void {
-  app.get('/v1/catalog', async (request, reply) => {
+  app.get('/v1/catalog', { preHandler: app.rateLimit('catalog') }, async (request, reply) => {
     const parsed = querySchema.safeParse(request.query)
     if (!parsed.success) return reply.code(400).send({ error: 'Query tidak valid' })
 

@@ -33,6 +33,25 @@ export async function createDevicePairing(
   })
 }
 
+export async function hasPendingPairingCodeHash(
+  orm: ServerOrm,
+  codeHash: string,
+  now = Date.now(),
+): Promise<boolean> {
+  const [row] = await orm
+    .select({ id: devicePairings.id })
+    .from(devicePairings)
+    .where(
+      and(
+        eq(devicePairings.codeHash, codeHash),
+        eq(devicePairings.status, 'pending'),
+        gt(devicePairings.expiresAt, now),
+      ),
+    )
+    .limit(1)
+  return Boolean(row)
+}
+
 export interface ConsumePairingInput {
   readonly codeHash: string
   readonly deviceId: string

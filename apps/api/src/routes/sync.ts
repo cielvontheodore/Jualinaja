@@ -31,7 +31,7 @@ const pullSchema = z.object({
 })
 
 export function registerSyncRoutes(app: FastifyInstance): void {
-  app.post('/v1/sync/push', async (request, reply) => {
+  app.post('/v1/sync/push', { preHandler: app.rateLimit('sync') }, async (request, reply) => {
     const device = await requireDevice(request, reply)
     if (!device) return
 
@@ -65,7 +65,7 @@ export function registerSyncRoutes(app: FastifyInstance): void {
     return { results, serverTime: Date.now() }
   })
 
-  app.get('/v1/sync/pull', async (request, reply) => {
+  app.get('/v1/sync/pull', { preHandler: app.rateLimit('sync') }, async (request, reply) => {
     const device = await requireDevice(request, reply)
     if (!device) return
 
@@ -99,7 +99,7 @@ export function registerSyncRoutes(app: FastifyInstance): void {
     }
   })
 
-  app.get('/v1/sync/stream', async (request, reply) => {
+  app.get('/v1/sync/stream', { preHandler: app.rateLimit('sync') }, async (request, reply) => {
     const device = await requireDevice(request, reply)
     if (!device) return
 
@@ -137,7 +137,7 @@ export function registerSyncRoutes(app: FastifyInstance): void {
     request.raw.on('error', cleanup)
   })
 
-  app.get('/v1/sync/bootstrap', async (request, reply) => {
+  app.get('/v1/sync/bootstrap', { preHandler: app.rateLimit('sync') }, async (request, reply) => {
     const device = await requireDevice(request, reply)
     if (!device) return
 

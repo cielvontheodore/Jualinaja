@@ -86,6 +86,7 @@ Cross-Origin-Embedder-Policy: require-corp
 - [functionalities.md](./docs/functionalities.md)
 - [implementation-plan.md](./docs/implementation-plan.md)
 - [deploy.md](./docs/deploy.md)
+- [security.md](./docs/security.md) · [backup.md](./docs/backup.md)
 - [ADR](./docs/adr/README.md)
 - [Kontribusi](./CONTRIBUTING.md) · [Kode etik](./CODE_OF_CONDUCT.md)
 
