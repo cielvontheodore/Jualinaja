@@ -45,8 +45,11 @@ selesai < 30 menit.
 4. **Jalankan stack**
 
    ```bash
-   docker compose -f infra/compose.prod.yaml up -d --build
+   docker compose --env-file .env -f infra/compose.prod.yaml up -d --build
    ```
+
+   Catatan: `--env-file .env` wajib karena Compose dengan `-f infra/...`
+   membaca `.env` dari folder `infra/` bila flag itu tidak diberikan.
 
 5. **Verifikasi**
 
@@ -70,7 +73,7 @@ selesai < 30 menit.
 cd jualinaja
 # backup dulu (lihat docs/backup.md)
 git pull
-docker compose -f infra/compose.prod.yaml up -d --build
+docker compose --env-file .env -f infra/compose.prod.yaml up -d --build
 curl -fsS https://pos.tokoanda.id/health/ready
 ```
 

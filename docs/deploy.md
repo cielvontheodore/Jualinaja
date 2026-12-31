@@ -23,7 +23,7 @@ DOMAIN=jualinaja.local
 ## Jalankan
 
 ```bash
-docker compose -f infra/compose.prod.yaml up -d --build
+docker compose --env-file .env -f infra/compose.prod.yaml up -d --build
 ```
 
 - App: `https://jualinaja.local`
@@ -32,7 +32,7 @@ docker compose -f infra/compose.prod.yaml up -d --build
 Caddy memakai **internal CA**, jadi setiap perangkat perlu mempercayai sertifikat Caddy sekali. Ambil root certificate:
 
 ```bash
-docker compose -f infra/compose.prod.yaml exec web cat /data/caddy/pki/authorities/local/root.crt > caddy-root.crt
+docker compose --env-file .env -f infra/compose.prod.yaml exec web cat /data/caddy/pki/authorities/local/root.crt > caddy-root.crt
 ```
 
 Pasang `caddy-root.crt` di perangkat yang akan membuka app.
@@ -56,13 +56,13 @@ Pasang `caddy-root.crt` di perangkat yang akan membuka app.
 - Backup:
 
 ```bash
-docker compose -f infra/compose.prod.yaml exec postgres \
+docker compose --env-file .env -f infra/compose.prod.yaml exec postgres \
   pg_dump -U jualinaja jualinaja > backup-$(date +%F).sql
 ```
 
 - Restore:
 
 ```bash
-cat backup-2026-01-01.sql | docker compose -f infra/compose.prod.yaml exec -T postgres \
+cat backup-2026-01-01.sql | docker compose --env-file .env -f infra/compose.prod.yaml exec -T postgres \
   psql -U jualinaja jualinaja
 ```

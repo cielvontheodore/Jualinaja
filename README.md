@@ -51,6 +51,9 @@ pnpm build       # build web
 pnpm infra:down  # matikan infrastruktur
 pnpm infra:prod:up   # deploy produksi laptop/LAN (lihat docs/deploy.md)
 pnpm infra:prod:down
+pnpm infra:tunnel:up   # deploy Cloudflare Tunnel (butuh .env)
+pnpm infra:tunnel:down
+pnpm infra:tunnel:logs
 pnpm backup:drill    # backup + restore drill + checksum (butuh Docker + Python 3)
 pnpm audit:prod      # audit dependency produksi
 ```

@@ -3,7 +3,7 @@
 ## Backup produksi (Docker Compose)
 
 ```bash
-docker compose -f infra/compose.prod.yaml exec -T postgres \
+docker compose --env-file .env -f infra/compose.prod.yaml exec -T postgres \
   pg_dump -U jualinaja -Fc jualinaja > backup-$(date +%F-%H%M).dump
 ```
 
@@ -13,14 +13,14 @@ berkala.
 ## Restore produksi
 
 ```bash
-docker compose -f infra/compose.prod.yaml stop api
-docker compose -f infra/compose.prod.yaml exec -T postgres \
+docker compose --env-file .env -f infra/compose.prod.yaml stop api
+docker compose --env-file .env -f infra/compose.prod.yaml exec -T postgres \
   psql -U jualinaja -d postgres -c "DROP DATABASE jualinaja;"
-docker compose -f infra/compose.prod.yaml exec -T postgres \
+docker compose --env-file .env -f infra/compose.prod.yaml exec -T postgres \
   psql -U jualinaja -d postgres -c "CREATE DATABASE jualinaja OWNER jualinaja;"
-docker compose -f infra/compose.prod.yaml exec -T postgres \
+docker compose --env-file .env -f infra/compose.prod.yaml exec -T postgres \
   pg_restore -U jualinaja -d jualinaja --no-owner --no-privileges < backup-YYYY-MM-DD-HHMM.dump
-docker compose -f infra/compose.prod.yaml start api
+docker compose --env-file .env -f infra/compose.prod.yaml start api
 ```
 
 Setelah restore, cek `https://<domain>/health/ready` dan login owner.

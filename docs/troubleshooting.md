@@ -61,11 +61,28 @@ saat pairing ulang.
 - Reset data Android: Settings → Apps → Jualinaja → Storage → Clear data.
 - Sebelum reset, unduh backup di `/pengaturan` bila data belum tersinkron.
 
+## Docker Compose menganggap `.env` kosong / variable belum di-set
+
+Dengan `-f infra/compose.tunnel.yaml`, Compose mencari `.env` di folder `infra`,
+bukan root repo. Jalankan dari root dengan flag:
+
+```bash
+docker compose --env-file .env -f infra/compose.tunnel.yaml up -d --build
+```
+
+Pastikan `.env` root berisi 4 variabel: `POSTGRES_PASSWORD`,
+`BETTER_AUTH_SECRET`, `DOMAIN`, `CLOUDFLARE_TUNNEL_TOKEN` (lihat
+`.env.example`). Cek nama saja tanpa menampilkan nilai:
+
+```bash
+sed -E 's/=.*/=<redacted>/' .env
+```
+
 ## Log
 
 ```bash
 # API / database produksi
-docker compose -f infra/compose.prod.yaml logs -f api postgres
+docker compose --env-file .env -f infra/compose.prod.yaml logs -f api postgres
 
 # Android
 adb logcat | grep -iE "sqlite|capacitor|jualinaja"

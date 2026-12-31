@@ -21,10 +21,13 @@
     "db:server:migrate": "pnpm --filter @jualinaja/db-server db:migrate",
     "infra:up": "docker compose -f infra/compose.dev.yaml up -d",
     "infra:down": "docker compose -f infra/compose.dev.yaml down",
-    "infra:prod:up": "docker compose -f infra/compose.prod.yaml up -d --build",
-    "infra:prod:down": "docker compose -f infra/compose.prod.yaml down",
+    "infra:prod:up": "docker compose --env-file .env -f infra/compose.prod.yaml up -d --build",
+    "infra:prod:down": "docker compose --env-file .env -f infra/compose.prod.yaml down",
     "backup:drill": "bash scripts/backup-restore-drill.sh",
-    "audit:prod": "pnpm audit --prod"
+    "audit:prod": "pnpm audit --prod",
+    "infra:tunnel:up": "docker compose --env-file .env -f infra/compose.tunnel.yaml up -d --build",
+    "infra:tunnel:down": "docker compose --env-file .env -f infra/compose.tunnel.yaml down",
+    "infra:tunnel:logs": "docker compose --env-file .env -f infra/compose.tunnel.yaml logs -f web api cloudflared"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
